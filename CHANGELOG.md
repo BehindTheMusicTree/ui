@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.27.4](https://github.com/BehindTheMusicTree/ui/compare/v0.27.3...v0.27.4) (2026-12-06)
+
+
+### Bug Fixes
+
+* **breadcrumb:** remove vertical chevrons ([#86](https://github.com/BehindTheMusicTree/ui/issues/86)) ([ed4e2bf](https://github.com/BehindTheMusicTree/ui/commit/ed4e2bf534dcf9280f7f1d3def5fe84dc756c7c9))
+
 ## [0.27.3](https://github.com/BehindTheMusicTree/ui/compare/v0.27.2...v0.27.3) (2026-12-06)
 
 
