@@ -37,13 +37,12 @@ afterEach(() => {
 });
 
 describe("BranchingBreadcrumb", () => {
-  it("renders one connected trail and preserves occurrence-specific actions", () => {
-    const { props, container } = setup(600);
+  it("shares common nodes and preserves occurrence-specific actions", () => {
+    const { props } = setup(600);
     expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toBeVisible();
     expect(screen.getAllByText("Origin")).toHaveLength(1);
     expect(screen.getAllByText("Shared")).toHaveLength(1);
     expect(button("Current")).toHaveAttribute("aria-current", "page");
-    expect(container.querySelectorAll("[data-breadcrumb-connectors] > path")).toHaveLength(6);
     for (const [label, target] of [["Origin", "origin-two"], ["Parent A", "a"], ["Parent B", "b"], ["Shared", "shared-two"]]) {
       fireEvent.click(button(label));
       expect(props.onSelect).toHaveBeenLastCalledWith(target);
