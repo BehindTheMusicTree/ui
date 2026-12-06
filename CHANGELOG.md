@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.27.1](https://github.com/BehindTheMusicTree/ui/compare/v0.27.0...v0.27.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **breadcrumb:** fit the floating card to the visible branches ([#80](https://github.com/BehindTheMusicTree/ui/issues/80)) ([0326791](https://github.com/BehindTheMusicTree/ui/commit/03267913833e848abb949ddec1ebc00f22c1e3f4))
+
 ## [0.27.0](https://github.com/BehindTheMusicTree/ui/compare/v0.26.0...v0.27.0) (2026-12-06)
 
 
