@@ -1,37 +1,16 @@
 import { expect, test, type Locator } from "@playwright/test";
 
-const activeEdges = ["Home → Origin", "Origin → Parent B", "Parent B → Shared genre"];
-const allEdges = [...activeEdges, "Origin → Parent A", "Parent A → Shared genre"].sort();
-
-async function connectorEndpoints(demo: Locator) {
-  return demo.evaluate((element) => {
-    const svg = element.querySelector<SVGSVGElement>("[data-breadcrumb-connectors]")!;
-    const bounds = svg.getBoundingClientRect();
-    const crumbs = Array.from(element.querySelectorAll("[data-crumb]"), (crumb) => {
-      const box = crumb.getBoundingClientRect();
-      return {
-        label: crumb.getAttribute("aria-label") ?? crumb.textContent?.trim(),
-        left: box.left - bounds.left,
-        right: box.right - bounds.left,
-        middle: box.top - bounds.top + box.height / 2,
-      };
-    });
-    const near = (a: number, b: number) => Math.abs(a - b) < 0.75;
-    return Array.from(svg.querySelectorAll("path"), (path) => {
-      const start = path.getPointAtLength(0);
-      const end = path.getPointAtLength(path.getTotalLength());
-      const from = crumbs.find(({ right, middle }) => near(right, start.x) && near(middle, start.y));
-      const to = crumbs.find(({ left, middle }) => near(left, end.x) && near(middle, end.y));
-      return `${from?.label === "All genres" ? "Home" : from?.label} → ${to?.label}`;
-    }).sort();
-  });
+function chevrons(demo: Locator) {
+  return demo.locator("[data-breadcrumb-connectors] polyline");
 }
 
 async function outlineCoverage(demo: Locator) {
   return demo.evaluate((element) => {
     const outline = element.querySelector<SVGPathElement>("[data-breadcrumb-outline] path");
     if (!outline) return null;
-    const origin = outline.ownerSVGElement!.getBoundingClientRect();
+    const svg = outline.ownerSVGElement!;
+    const origin = svg.getBoundingClientRect();
+    const { paddingTop, rowGap } = getComputedStyle(svg.parentElement!);
     const box = (node: Element) => node.getBoundingClientRect();
     const inside = (x: number, y: number) => outline.isPointInFill(new DOMPoint(x - origin.left, y - origin.top));
     const controls = [...element.querySelectorAll('[data-crumb], button[aria-label="Alternative paths"]')];
@@ -39,7 +18,20 @@ async function outlineCoverage(demo: Locator) {
     const current = box(element.querySelector('[aria-current="page"]')!);
     const lower = controls.find((node) => node.textContent === "Parent A");
     const lowerY = lower ? (box(lower).top + box(lower).bottom) / 2 : null;
+    const upper = controls.find((node) => node.textContent === "Parent B");
+    const gap = lower && upper ? { x: (box(lower).left + box(lower).right) / 2, y: (box(lower).top + box(upper).bottom) / 2 } : null;
+    const arrows = [...element.querySelectorAll<SVGPolylineElement>("[data-breadcrumb-connectors] polyline")];
+    const stemArrows = arrows.filter((arrow) => arrow.matches('[transform$="rotate(90)"], [transform$="rotate(270)"]'));
+    const lowerFoot = lower ? box(lower).bottom + parseFloat(paddingTop) - 1 : null;
     return {
+      rowGap,
+      coversLowerElbows: lowerFoot !== null && stemArrows.length > 0 && stemArrows.every((arrow) =>
+        inside(origin.left + arrow.transform.baseVal.getItem(0).matrix.e, lowerFoot)),
+      leavesGap: gap !== null && !inside(gap.x, gap.y),
+      enclosesChevrons: arrows.length > 0 && arrows.every((arrow) => {
+        const { left, right, top, bottom } = box(arrow);
+        return inside(left, top) && inside(right, bottom);
+      }),
       enclosesControls: controls.every((node) => {
         const { left, right, top, bottom } = box(node);
         return inside(left, top) && inside(right, top) && inside(right, bottom) && inside(left, bottom);
@@ -60,10 +52,16 @@ test("wide ancestry shares one origin and endpoint with two connected lanes", as
   await expect(b).toBeVisible();
   await expect(demo.getByRole("button", { name: "Origin" })).toHaveCount(1);
   await expect(demo.getByRole("button", { name: "Shared genre" })).toHaveCount(1);
-  await expect.poll(() => connectorEndpoints(demo)).toEqual(allEdges);
+  await expect(demo.locator("[data-breadcrumb-connectors] path, [data-breadcrumb-connectors] line")).toHaveCount(0);
+  await expect(chevrons(demo).and(demo.locator('[transform$="rotate(90)"]'))).toHaveCount(1);
+  await expect(chevrons(demo).and(demo.locator('[transform$="rotate(270)"]'))).toHaveCount(1);
   expect((await a.boundingBox())!.y).toBeGreaterThan((await b.boundingBox())!.y);
   await expect.poll(() => outlineCoverage(demo)).toEqual({
+    rowGap: "8px",
+    coversLowerElbows: true,
     enclosesControls: true,
+    enclosesChevrons: true,
+    leavesGap: true,
     extendsBelowHome: false,
     extendsBelowCurrent: false,
   });
@@ -79,13 +77,13 @@ test("the 375px layout discloses an alternate connector at the active fork", asy
   await expect(disclosure).toHaveAccessibleDescription("Origin");
   await expect(demo.getByRole("button", { name: "Parent B" })).toBeVisible();
   await expect(alternate).toHaveCount(0);
-  await expect.poll(() => connectorEndpoints(demo)).toEqual([...activeEdges].sort());
-  await expect.poll(() => outlineCoverage(demo)).toMatchObject({ enclosesControls: true });
+  await expect.poll(() => outlineCoverage(demo)).toMatchObject({ enclosesControls: true, enclosesChevrons: true });
+  const compactArrows = await chevrons(demo).count();
   await disclosure.press("Enter");
   await expect(disclosure).toBeFocused();
   await expect(disclosure).toHaveAttribute("aria-expanded", "true");
-  await expect.poll(() => connectorEndpoints(demo)).toEqual(allEdges);
-  await expect.poll(() => outlineCoverage(demo)).toMatchObject({ enclosesControls: true });
+  await expect.poll(() => chevrons(demo).count()).toBeGreaterThan(compactArrows);
+  await expect.poll(() => outlineCoverage(demo)).toMatchObject({ enclosesControls: true, enclosesChevrons: true, leavesGap: true });
   await alternate.click();
   await expect(demo.getByRole("status")).toHaveText("Selected: parent-a");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
@@ -121,6 +119,21 @@ test("the wide Breton example fits and shares the linear card styling", async ({
       shadow: style.filter,
     };
   }));
+});
+
+test("the shorter Celtic lane distributes its nodes between the fork and the junction", async ({ page }) => {
+  await page.setViewportSize({ width: 1152, height: 900 });
+  await page.goto("/");
+  const demo = page.getByRole("region", { name: "Breton folk music example" });
+  await expect(chevrons(demo).first()).toBeVisible();
+  const gaps = await demo.evaluate((element) => {
+    const labels = ["music of Europe", "Celtic music", "Celtic folk music", "Breton folk music"];
+    const crumbs = [...element.querySelectorAll("[data-crumb]")];
+    const boxes = labels.map((label) => crumbs.find((crumb) => crumb.textContent === label)!.getBoundingClientRect());
+    return boxes.slice(1).map(({ left }, index) => left - boxes[index].right);
+  });
+  expect(Math.min(...gaps)).toBeGreaterThan(0);
+  expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1);
 });
 
 test("the Breton example reveals alternatives at two separate forks", async ({ page }) => {

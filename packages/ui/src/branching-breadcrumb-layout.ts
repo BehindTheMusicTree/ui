@@ -42,10 +42,12 @@ export function layoutBreadcrumb(routes: Diagram["routes"], activeOccurrenceId: 
 
   // Suffix ids are allocated bottom-up, so every node precedes its successors in this traversal.
   const outgoing = new Map<number, number[]>();
+  const incoming = new Map<number, number>();
   for (const { from, to } of edges.values()) {
     const children = outgoing.get(from) ?? [];
     children.push(to);
     outgoing.set(from, children);
+    incoming.set(to, (incoming.get(to) ?? 0) + 1);
   }
   const order = [homeId, ...[...positions.keys()].filter((id) => id !== homeId).sort((a, b) => b - a)];
   for (const id of order) {
@@ -55,8 +57,22 @@ export function layoutBreadcrumb(routes: Diagram["routes"], activeOccurrenceId: 
     }
   }
 
+  const spans: { from: number; to: number; between: number[] }[] = [];
+  const isAnchor = (id: number) => incoming.get(id) !== 1 || outgoing.get(id)?.length !== 1;
+  for (const from of order.filter(isAnchor)) {
+    for (let to of outgoing.get(from) ?? []) {
+      const between: number[] = [];
+      while (!isAnchor(to)) {
+        between.push(to);
+        to = outgoing.get(to)![0];
+      }
+      if (between.length) spans.push({ from, to, between });
+    }
+  }
+
   return {
     rowCount,
+    spans,
     positions: [...positions.values()].sort((a, b) => a.column - b.column || a.row - b.row),
     edges: [...edges.values()],
   };
