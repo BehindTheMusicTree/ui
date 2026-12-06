@@ -21,12 +21,23 @@ async function outlineCoverage(demo: Locator) {
     const upper = controls.find((node) => node.textContent === "Parent B");
     const gap = lower && upper ? { x: (box(lower).left + box(lower).right) / 2, y: (box(lower).top + box(upper).bottom) / 2 } : null;
     const arrows = [...element.querySelectorAll<SVGPolylineElement>("[data-breadcrumb-connectors] polyline")];
-    const stemArrows = arrows.filter((arrow) => arrow.matches('[transform$="rotate(90)"], [transform$="rotate(270)"]'));
-    const lowerFoot = lower ? box(lower).bottom + parseFloat(paddingTop) - 1 : null;
+    const fork = controls.find((node) => node.textContent === "Origin");
+    const join = controls.find((node) => node.textContent === "Shared genre");
+    const cell = (node: Element) => box(node.closest("[data-crumb-cell]")!);
+    function coversLowerElbows() {
+      if (!lower || !fork || !join) return false;
+      const lowerFoot = box(lower).bottom + parseFloat(paddingTop) - 1;
+      const leftElbow = (cell(fork).right + cell(lower).left) / 2;
+      const rightElbow = (cell(lower).right + cell(join).left) / 2;
+      return inside(leftElbow, lowerFoot) && inside(rightElbow, lowerFoot);
+    }
     return {
       rowGap,
-      coversLowerElbows: lowerFoot !== null && stemArrows.length > 0 && stemArrows.every((arrow) =>
-        inside(origin.left + arrow.transform.baseVal.getItem(0).matrix.e, lowerFoot)),
+      coversLowerElbows: coversLowerElbows(),
+      horizontalChevronsOnly: arrows.length > 0 && arrows.every((arrow) => {
+        const transform = arrow.getCTM()!;
+        return transform.a > 0 && Math.abs(transform.b) < 0.001;
+      }),
       leavesGap: gap !== null && !inside(gap.x, gap.y),
       enclosesChevrons: arrows.length > 0 && arrows.every((arrow) => {
         const { left, right, top, bottom } = box(arrow);
@@ -53,12 +64,11 @@ test("wide ancestry shares one origin and endpoint with two connected lanes", as
   await expect(demo.getByRole("button", { name: "Origin" })).toHaveCount(1);
   await expect(demo.getByRole("button", { name: "Shared genre" })).toHaveCount(1);
   await expect(demo.locator("[data-breadcrumb-connectors] path, [data-breadcrumb-connectors] line")).toHaveCount(0);
-  await expect(chevrons(demo).and(demo.locator('[transform$="rotate(90)"]'))).toHaveCount(1);
-  await expect(chevrons(demo).and(demo.locator('[transform$="rotate(270)"]'))).toHaveCount(1);
   expect((await a.boundingBox())!.y).toBeGreaterThan((await b.boundingBox())!.y);
   await expect.poll(() => outlineCoverage(demo)).toEqual({
     rowGap: "8px",
     coversLowerElbows: true,
+    horizontalChevronsOnly: true,
     enclosesControls: true,
     enclosesChevrons: true,
     leavesGap: true,
@@ -83,7 +93,7 @@ test("the 375px layout discloses an alternate connector at the active fork", asy
   await expect(disclosure).toBeFocused();
   await expect(disclosure).toHaveAttribute("aria-expanded", "true");
   await expect.poll(() => chevrons(demo).count()).toBeGreaterThan(compactArrows);
-  await expect.poll(() => outlineCoverage(demo)).toMatchObject({ enclosesControls: true, enclosesChevrons: true, leavesGap: true });
+  await expect.poll(() => outlineCoverage(demo)).toMatchObject({ enclosesControls: true, enclosesChevrons: true, horizontalChevronsOnly: true, leavesGap: true });
   await alternate.click();
   await expect(demo.getByRole("status")).toHaveText("Selected: parent-a");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);

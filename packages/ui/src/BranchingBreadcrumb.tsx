@@ -97,15 +97,12 @@ function useConnectors(layout: ReturnType<typeof layoutBreadcrumb>) {
         const bend1 = positions.get(from)!.row === row ? x1 + lead : tracks.get(from)!.right - origin.left + gutter;
         const bend2 = positions.get(to)!.row === row ? x2 - lead : tracks.get(to)!.left - origin.left - gutter;
         const laneHalfHeight = Math.min(12, start.height / 2, end.height / 2) + paddingY;
-        function horizontal(left: number, right: number, axis: number) {
-          outlineBoxes.push({ left: left - 1, right: right + 1, top: axis - laneHalfHeight, bottom: axis + laneHalfHeight });
-          runs.push({ angle: 0, axis, start: left, end: right });
+        function horizontal(left: number, right: number, y: number) {
+          outlineBoxes.push({ left: left - 1, right: right + 1, top: y - laneHalfHeight, bottom: y + laneHalfHeight });
+          runs.push({ y, start: left, end: right });
         }
         function vertical(axis: number, fromY: number, toY: number, bottom: number) {
-          const start = Math.min(fromY, toY);
-          const end = Math.max(fromY, toY);
-          outlineBoxes.push({ left: axis - stemWidth, right: axis + stemWidth, top: start, bottom });
-          runs.push({ angle: fromY < toY ? 90 : 270, axis, start, end });
+          outlineBoxes.push({ left: axis - stemWidth, right: axis + stemWidth, top: Math.min(fromY, toY), bottom });
         }
         const laneBottom = y + laneHalfHeight;
         if (y1 !== y) {
