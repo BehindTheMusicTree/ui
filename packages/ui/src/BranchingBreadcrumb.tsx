@@ -39,13 +39,14 @@ function useCompactWidth() {
 
 function useConnectors(layout: ReturnType<typeof layoutBreadcrumb>) {
   const grid = useRef<HTMLDivElement>(null);
-  const [drawing, setDrawing] = useState<{ chevrons: string[]; outline: string }>({ chevrons: [], outline: "" });
+  const [drawing, setDrawing] = useState<{ chevrons: string[]; outline: string; offsets: Map<number, number> }>({ chevrons: [], outline: "", offsets: new Map() });
 
   useLayoutEffect(() => {
     const element = grid.current!;
     const nodes = new Map(Array.from(element.querySelectorAll<HTMLElement>("[data-crumb]"), (node) => [Number(node.dataset.crumb), node]));
     const lanes = new Map(Array.from(element.querySelectorAll<HTMLElement>("[data-lane]"), (lane) => [Number(lane.dataset.lane), lane]));
     const cells = new Map(Array.from(element.querySelectorAll<HTMLElement>("[data-crumb-cell]"), (cell) => [Number(cell.dataset.crumbCell), cell]));
+    const positions = new Map(layout.positions.map((position) => [position.id, position]));
     const update = () => {
       const origin = element.getBoundingClientRect();
       const styles = getComputedStyle(element);
@@ -56,15 +57,30 @@ function useConnectors(layout: ReturnType<typeof layoutBreadcrumb>) {
       const boxes = new Map([...nodes].map(([id, node]) => [id, node.getBoundingClientRect()]));
       const mid = (box: DOMRect) => box.top - origin.top + box.height / 2;
       const outlineBoxes: OutlineBox[] = [];
-      const tracks = new Map<number, DOMRect>();
-      for (const [id, cell] of cells) {
-        tracks.set(id, cell.getBoundingClientRect());
-        const controls = Array.from(cell.children, (control) => control.getBoundingClientRect());
+      const tracks = new Map(Array.from(cells, ([id, cell]) => [id, cell.getBoundingClientRect()]));
+      const controls = new Map(Array.from(cells, ([id, cell]) => [id, cell.firstElementChild!.getBoundingClientRect()]));
+      const offsets = new Map<number, number>();
+      const center = (box: DOMRect) => box.left + box.width / 2;
+      for (const { from, to, between } of layout.spans) {
+        const left = tracks.get(from)!.right;
+        const right = tracks.get(to)!.left;
+        const occupied = between.reduce((total, id) => total + controls.get(id)!.width, 0);
+        const gap = (right - left - occupied) / (between.length + 1);
+        let x = left + gap;
+        for (const id of between) {
+          const { width } = controls.get(id)!;
+          offsets.set(id, x + width / 2 - center(tracks.get(id)!));
+          x += width + gap;
+        }
+      }
+      const nodeX = (id: number) => center(tracks.get(id)!) - origin.left + (offsets.get(id) ?? 0);
+      for (const [id, box] of controls) {
+        const x = nodeX(id);
         outlineBoxes.push({
-          left: Math.min(...controls.map(({ left }) => left)) - origin.left - paddingX,
-          right: Math.max(...controls.map(({ right }) => right)) - origin.left + paddingX,
-          top: Math.min(...controls.map(({ top }) => top)) - origin.top - paddingY,
-          bottom: Math.max(...controls.map(({ bottom }) => bottom)) - origin.top + paddingY,
+          left: x - box.width / 2 - paddingX,
+          right: x + box.width / 2 + paddingX,
+          top: box.top - origin.top - paddingY,
+          bottom: box.bottom - origin.top + paddingY,
         });
       }
       const runs: ChevronRun[] = [];
@@ -72,13 +88,14 @@ function useConnectors(layout: ReturnType<typeof layoutBreadcrumb>) {
       for (const { from, to, row } of layout.edges) {
         const start = boxes.get(from)!;
         const end = boxes.get(to)!;
-        const x1 = start.right - origin.left;
-        const x2 = end.left - origin.left;
+        const x1 = nodeX(from) + start.width / 2;
+        const x2 = nodeX(to) - end.width / 2;
         const y1 = mid(start);
         const y2 = mid(end);
         const y = mid(lanes.get(row)!.getBoundingClientRect());
-        const bend1 = tracks.get(from)!.right - origin.left + gutter;
-        const bend2 = tracks.get(to)!.left - origin.left - gutter;
+        const lead = Math.min(gutter, (x2 - x1) / 3);
+        const bend1 = positions.get(from)!.row === row ? x1 + lead : tracks.get(from)!.right - origin.left + gutter;
+        const bend2 = positions.get(to)!.row === row ? x2 - lead : tracks.get(to)!.left - origin.left - gutter;
         const laneHalfHeight = Math.min(12, start.height / 2, end.height / 2) + paddingY;
         function horizontal(left: number, right: number, axis: number) {
           outlineBoxes.push({ left: left - 1, right: right + 1, top: axis - laneHalfHeight, bottom: axis + laneHalfHeight });
@@ -100,7 +117,7 @@ function useConnectors(layout: ReturnType<typeof layoutBreadcrumb>) {
           horizontal(bend2, x2, y2);
         }
       }
-      setDrawing({ chevrons: breadcrumbChevrons(runs), outline: breadcrumbOutline(outlineBoxes, radius) });
+      setDrawing({ chevrons: breadcrumbChevrons(runs), outline: breadcrumbOutline(outlineBoxes, radius), offsets });
     };
     update();
     const observer = new ResizeObserver(update);
@@ -141,7 +158,7 @@ function BranchingTrail({ home, routes, activeOccurrenceId, onSelect, onSelectCu
     const visible = compact ? diagram.routes.filter(({ occurrenceId }) => shown.has(occurrenceId)) : diagram.routes;
     return layoutBreadcrumb(visible, activeOccurrenceId);
   }, [activeOccurrenceId, compact, diagram, expanded, groups]);
-  const { grid, chevrons, outline } = useConnectors(layout);
+  const { grid, chevrons, outline, offsets } = useConnectors(layout);
 
   function toggle(id: string | null) {
     setExpanded((previous) => {
@@ -179,15 +196,17 @@ function BranchingTrail({ home, routes, activeOccurrenceId, onSelect, onSelectCu
             className: cn(crumb, current && "font-semibold text-[var(--color-text)]"),
           };
           return (
-            <div key={id} data-crumb-cell={id} className="relative flex flex-col items-center" style={{ gridColumn: column, gridRow: row }}>
-              {select ? (
-                <button {...attrs} className={cn(attrs.className, action)} type="button" aria-label={isHome ? home.label : undefined} onClick={select}>{label}</button>
-              ) : <span {...attrs}>{label}</span>}
-              {compact && groups.has(id) && (
-                <button type="button" className={cn(crumb, action)} aria-label="Alternative paths" aria-describedby={attrs.id} aria-expanded={expanded.has(disclosureId)} onClick={() => toggle(disclosureId)}>
-                  <MdAltRoute aria-hidden="true" size={16} />
-                </button>
-              )}
+            <div key={id} data-crumb-cell={id} className="relative flex justify-center" style={{ gridColumn: column, gridRow: row }}>
+              <div className="flex flex-col items-center" style={{ transform: `translateX(${offsets.get(id) ?? 0}px)` }}>
+                {select ? (
+                  <button {...attrs} className={cn(attrs.className, action)} type="button" aria-label={isHome ? home.label : undefined} onClick={select}>{label}</button>
+                ) : <span {...attrs}>{label}</span>}
+                {compact && groups.has(id) && (
+                  <button type="button" className={cn(crumb, action)} aria-label="Alternative paths" aria-describedby={attrs.id} aria-expanded={expanded.has(disclosureId)} onClick={() => toggle(disclosureId)}>
+                    <MdAltRoute aria-hidden="true" size={16} />
+                  </button>
+                )}
+              </div>
             </div>
           );
         })}

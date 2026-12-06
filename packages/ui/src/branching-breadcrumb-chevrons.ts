@@ -17,12 +17,9 @@ export function breadcrumbChevrons(runs: readonly ChevronRun[]): string[] {
   function place({ angle, axis, start, end }: ChevronRun) {
     const length = end - start;
     if (length < 8) return;
-    const count = Math.max(1, Math.round(length / 24));
-    for (let index = 0; index < count; index++) {
-      const along = start + length * (index + 0.5) / count;
-      const coordinates = angle === 0 ? `${along} ${axis}` : `${axis} ${along}`;
-      transforms.push(`translate(${coordinates}) rotate(${angle})`);
-    }
+    const along = (start + end) / 2;
+    const coordinates = angle === 0 ? `${along} ${axis}` : `${axis} ${along}`;
+    transforms.push(`translate(${coordinates}) rotate(${angle})`);
   }
   for (const track of tracks.values()) {
     track.sort((a, b) => a.start - b.start);

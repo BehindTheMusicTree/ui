@@ -46,8 +46,8 @@ test("wide ancestry shares one origin and endpoint with two connected lanes", as
   await expect(demo.getByRole("button", { name: "Origin" })).toHaveCount(1);
   await expect(demo.getByRole("button", { name: "Shared genre" })).toHaveCount(1);
   await expect(demo.locator("[data-breadcrumb-connectors] path, [data-breadcrumb-connectors] line")).toHaveCount(0);
-  await expect(chevrons(demo).and(demo.locator('[transform$="rotate(90)"]'))).toHaveCount(2);
-  await expect(chevrons(demo).and(demo.locator('[transform$="rotate(270)"]'))).toHaveCount(2);
+  await expect(chevrons(demo).and(demo.locator('[transform$="rotate(90)"]'))).toHaveCount(1);
+  await expect(chevrons(demo).and(demo.locator('[transform$="rotate(270)"]'))).toHaveCount(1);
   expect((await a.boundingBox())!.y).toBeGreaterThan((await b.boundingBox())!.y);
   await expect.poll(() => outlineCoverage(demo)).toEqual({
     enclosesControls: true,
@@ -110,6 +110,21 @@ test("the wide Breton example fits and shares the linear card styling", async ({
       shadow: style.filter,
     };
   }));
+});
+
+test("the shorter Celtic lane distributes its nodes between the fork and the junction", async ({ page }) => {
+  await page.setViewportSize({ width: 1152, height: 900 });
+  await page.goto("/");
+  const demo = page.getByRole("region", { name: "Breton folk music example" });
+  await expect(chevrons(demo).first()).toBeVisible();
+  const gaps = await demo.evaluate((element) => {
+    const labels = ["music of Europe", "Celtic music", "Celtic folk music", "Breton folk music"];
+    const crumbs = [...element.querySelectorAll("[data-crumb]")];
+    const boxes = labels.map((label) => crumbs.find((crumb) => crumb.textContent === label)!.getBoundingClientRect());
+    return boxes.slice(1).map(({ left }, index) => left - boxes[index].right);
+  });
+  expect(Math.min(...gaps)).toBeGreaterThan(0);
+  expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1);
 });
 
 test("the Breton example reveals alternatives at two separate forks", async ({ page }) => {
