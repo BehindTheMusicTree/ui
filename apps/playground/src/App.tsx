@@ -30,6 +30,7 @@ import {
   useObscuredInset,
 } from "@behindthemusictree/ui";
 import { FaStar } from "react-icons/fa";
+import { BretonBreadcrumbDemo } from "./BretonBreadcrumbDemo";
 
 function DetailPanelDemo() {
   const ref = useRef<HTMLDivElement>(null);
@@ -218,7 +219,8 @@ export function App() {
 
       <BreadcrumbDemo />
       <BranchingBreadcrumbDemo />
-      <a href="?bretonBreadcrumb" className="underline">Try the Breton folk music example</a>
+      <BretonBreadcrumbDemo />
+      <a href="?bretonBreadcrumb" className="underline">Open the Breton example on its own</a>
 
       <DetailPanelDemo />
 

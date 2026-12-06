@@ -15,14 +15,22 @@ const routes: BreadcrumbRoute[] = examples.map(({ id, path }) => ({
   items: path.map((label) => ({ key: label, id: `${id}: ${label}`, label })),
 }));
 
+export function BretonBreadcrumbPage() {
+  return (
+    <main className="mx-auto max-w-6xl space-y-4 p-4">
+      <a href="/" className="underline">Back to playground</a>
+      <BretonBreadcrumbDemo />
+    </main>
+  );
+}
+
 export function BretonBreadcrumbDemo() {
   const [active, setActive] = useState(examples[0].id);
   const [selected, setSelected] = useState<string | null>(null);
 
   return (
-    <main className="mx-auto max-w-6xl space-y-4 p-4">
-      <a href="/" className="underline">Back to playground</a>
-      <h1 className="text-xl font-semibold">Breton folk music</h1>
+    <section id="breton-breadcrumb" aria-label="Breton folk music example" className="space-y-4">
+      <h2 className="text-xl font-semibold">Breton folk music</h2>
       <p>
         The staging path goes through French folk music. The two fictional paths through music of Brittany and Celtic folk music
         demonstrate forks at different depths and a single shared endpoint.
@@ -46,6 +54,6 @@ export function BretonBreadcrumbDemo() {
       />
       <p className="text-sm">On narrow screens, scroll inside the diagram to reach each fork.</p>
       <output>{selected === null ? "Select a segment to inspect its occurrence." : `Selected: ${selected}`}</output>
-    </main>
+    </section>
   );
 }
