@@ -24,6 +24,20 @@ Components are styled with Tailwind utility classes referencing CSS custom prope
 BTMT, define the variables yourself instead; the ones currently read are `--color-primary`,
 `--color-neutral-{100,200,300,700}`, `--color-red-{600,700}`, `--color-green-600` and, on touch screens, `--layout-touch-target`. `DetailPanel` also reads the `--layout-*` panel tokens (`--layout-panel-edge`, `--layout-sheet-peek`, `--layout-panel-aside-w`, `--layout-center-*`), which need brand ≥ 12.10. `Page` reads `--layout-page-max-w`, `--layout-page-max-w-narrow`, `--layout-gutter`, `--layout-band-top` and `--layout-panel-gap`, and the form components read `--color-surface`, `--color-surface-muted`, `--color-border`, `--color-text`, `--color-text-muted` and `--color-focus-ring`; the page width tokens need brand ≥ 12.13. Load `@behindthemusictree/brand/styles` to give `body` its background and text colour.
 
+### Canvas breadcrumbs
+
+Use `Breadcrumb` for one ordered route. `BranchingBreadcrumb` accepts `routes` of the form
+`{ occurrenceId, items: [{ key, id, label }, ...] }` and an `activeOccurrenceId`. Supply routes
+root-first (without the separate `home` item). Give equivalent segments the same `key` and each
+selectable occurrence its own `id`. All routes must end at one shared key, which must not also
+appear as an ancestor. `onSelect(id)` receives the clicked occurrence; on shared segments it
+prefers the active route when present. `onSelectCurrent`, when provided, handles the one current
+item separately.
+
+The diagram fills its allocated width. Below 480 px of container width it initially shows the
+active route; each fork on that route can reveal its alternatives. A large diagram scrolls inside
+its own card.
+
 ## Development
 
 ```bash
