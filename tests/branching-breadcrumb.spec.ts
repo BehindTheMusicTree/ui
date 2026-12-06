@@ -27,6 +27,29 @@ async function connectorEndpoints(demo: Locator) {
   });
 }
 
+async function outlineCoverage(demo: Locator) {
+  return demo.evaluate((element) => {
+    const outline = element.querySelector<SVGPathElement>("[data-breadcrumb-outline] path");
+    if (!outline) return null;
+    const origin = outline.ownerSVGElement!.getBoundingClientRect();
+    const box = (node: Element) => node.getBoundingClientRect();
+    const inside = (x: number, y: number) => outline.isPointInFill(new DOMPoint(x - origin.left, y - origin.top));
+    const controls = [...element.querySelectorAll('[data-crumb], button[aria-label="Alternative paths"]')];
+    const home = box(element.querySelector('[aria-label="All genres"]')!);
+    const current = box(element.querySelector('[aria-current="page"]')!);
+    const lower = controls.find((node) => node.textContent === "Parent A");
+    const lowerY = lower ? (box(lower).top + box(lower).bottom) / 2 : null;
+    return {
+      enclosesControls: controls.every((node) => {
+        const { left, right, top, bottom } = box(node);
+        return inside(left, top) && inside(right, top) && inside(right, bottom) && inside(left, bottom);
+      }),
+      extendsBelowHome: lowerY !== null && inside((home.left + home.right) / 2, lowerY),
+      extendsBelowCurrent: lowerY !== null && inside((current.left + current.right) / 2, lowerY),
+    };
+  });
+}
+
 test("wide ancestry shares one origin and endpoint with two connected lanes", async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 900 });
   await page.goto("/");
@@ -39,6 +62,11 @@ test("wide ancestry shares one origin and endpoint with two connected lanes", as
   await expect(demo.getByRole("button", { name: "Shared genre" })).toHaveCount(1);
   await expect.poll(() => connectorEndpoints(demo)).toEqual(allEdges);
   expect((await a.boundingBox())!.y).toBeGreaterThan((await b.boundingBox())!.y);
+  await expect.poll(() => outlineCoverage(demo)).toEqual({
+    enclosesControls: true,
+    extendsBelowHome: false,
+    extendsBelowCurrent: false,
+  });
 });
 
 test("the 375px layout discloses an alternate connector at the active fork", async ({ page }) => {
@@ -52,13 +80,47 @@ test("the 375px layout discloses an alternate connector at the active fork", asy
   await expect(demo.getByRole("button", { name: "Parent B" })).toBeVisible();
   await expect(alternate).toHaveCount(0);
   await expect.poll(() => connectorEndpoints(demo)).toEqual([...activeEdges].sort());
+  await expect.poll(() => outlineCoverage(demo)).toMatchObject({ enclosesControls: true });
   await disclosure.press("Enter");
   await expect(disclosure).toBeFocused();
   await expect(disclosure).toHaveAttribute("aria-expanded", "true");
   await expect.poll(() => connectorEndpoints(demo)).toEqual(allEdges);
+  await expect.poll(() => outlineCoverage(demo)).toMatchObject({ enclosesControls: true });
   await alternate.click();
   await expect(demo.getByRole("status")).toHaveText("Selected: parent-a");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test("the wide Breton example fits and shares the linear card styling", async ({ page }) => {
+  await page.setViewportSize({ width: 1152, height: 900 });
+  await page.goto("/");
+  const linear = page.getByRole("navigation", { name: "Breadcrumb", exact: true }).first();
+  const demo = page.getByRole("region", { name: "Breton folk music example" });
+  const outline = demo.locator("[data-breadcrumb-outline] path");
+  await expect(outline).toHaveAttribute("d", /Z$/);
+  expect(await outline.evaluate((path) => {
+    const grid = path.closest("svg")!.parentElement!;
+    const viewport = grid.parentElement!;
+    const style = getComputedStyle(path);
+    return {
+      fits: viewport.scrollWidth === viewport.clientWidth,
+      padding: getComputedStyle(grid).padding,
+      borderColor: style.stroke,
+      borderWidth: style.strokeWidth,
+      background: style.fill,
+      shadow: style.filter,
+    };
+  })).toEqual(await linear.evaluate((nav) => {
+    const style = getComputedStyle(nav);
+    return {
+      fits: true,
+      padding: style.padding,
+      borderColor: style.borderTopColor,
+      borderWidth: style.borderTopWidth,
+      background: style.backgroundColor,
+      shadow: style.filter,
+    };
+  }));
 });
 
 test("the Breton example reveals alternatives at two separate forks", async ({ page }) => {

@@ -5,8 +5,10 @@ import { MdAltRoute, MdHome } from "react-icons/md";
 import type { BreadcrumbProps } from "./Breadcrumb";
 import { groupAlternativeRoutes, homeId, layoutBreadcrumb } from "./branching-breadcrumb-layout";
 import { buildBranchingBreadcrumb, type BreadcrumbRoute } from "./branching-breadcrumb-model";
+import { breadcrumbOutline, type OutlineBox } from "./branching-breadcrumb-outline";
+import { breadcrumbCardPaddingClassName } from "./breadcrumb-card";
 import { cn } from "./class-name";
-import { floatingControlCardClassName } from "./floating-control";
+import { floatingControlCardRadiusClassName, floatingControlCardShadowClassName } from "./floating-control";
 
 export type { BreadcrumbRoute } from "./branching-breadcrumb-model";
 
@@ -18,6 +20,7 @@ export interface BranchingBreadcrumbProps extends Pick<BreadcrumbProps, "home" |
 const compactWidth = 480;
 const crumb = "inline-flex min-h-6 min-w-6 max-w-36 items-center justify-center whitespace-normal break-words [overflow-wrap:anywhere]";
 const action = "cursor-pointer rounded-sm border-none bg-transparent p-0 hover:underline";
+const outlineStroke = 1;
 
 function useCompactWidth() {
   const ref = useRef<HTMLElement>(null);
@@ -35,18 +38,32 @@ function useCompactWidth() {
 
 function useConnectors(layout: ReturnType<typeof layoutBreadcrumb>) {
   const grid = useRef<HTMLDivElement>(null);
-  const [paths, setPaths] = useState<string[]>([]);
+  const [drawing, setDrawing] = useState<{ paths: string[]; outline: string }>({ paths: [], outline: "" });
 
   useLayoutEffect(() => {
     const element = grid.current!;
     const nodes = new Map(Array.from(element.querySelectorAll<HTMLElement>("[data-crumb]"), (node) => [Number(node.dataset.crumb), node]));
     const lanes = new Map(Array.from(element.querySelectorAll<HTMLElement>("[data-lane]"), (lane) => [Number(lane.dataset.lane), lane]));
+    const cells = Array.from(element.querySelectorAll<HTMLElement>("[data-crumb-cell]"));
     const update = () => {
       const origin = element.getBoundingClientRect();
-      const gutter = (parseFloat(getComputedStyle(element).columnGap) || 0) / 3;
+      const styles = getComputedStyle(element);
+      const gutter = (parseFloat(styles.columnGap) || 0) / 3;
+      const paddingX = parseFloat(styles.paddingLeft) + outlineStroke / 2;
+      const paddingY = parseFloat(styles.paddingTop) + outlineStroke / 2;
+      const radius = parseFloat(styles.borderTopLeftRadius);
       const boxes = new Map([...nodes].map(([id, node]) => [id, node.getBoundingClientRect()]));
       const mid = (box: DOMRect) => box.top - origin.top + box.height / 2;
-      setPaths(layout.edges.map(({ from, to, row }) => {
+      const outlineBoxes: OutlineBox[] = cells.map((cell) => {
+        const box = cell.getBoundingClientRect();
+        return {
+          left: box.left - origin.left - paddingX,
+          right: box.right - origin.left + paddingX,
+          top: box.top - origin.top - paddingY,
+          bottom: box.bottom - origin.top + paddingY,
+        };
+      });
+      const paths = layout.edges.map(({ from, to, row }) => {
         const start = boxes.get(from)!;
         const end = boxes.get(to)!;
         const x1 = start.right - origin.left;
@@ -54,25 +71,42 @@ function useConnectors(layout: ReturnType<typeof layoutBreadcrumb>) {
         const y1 = mid(start);
         const y2 = mid(end);
         const y = mid(lanes.get(row)!.getBoundingClientRect());
-        return `M ${x1} ${y1} H ${x1 + gutter} V ${y} H ${x2 - gutter} V ${y2} H ${x2}`;
-      }));
+        const points = [
+          [x1, y1], [x1 + gutter, y1], [x1 + gutter, y],
+          [x2 - gutter, y], [x2 - gutter, y2], [x2, y2],
+        ];
+        const connectorHalfHeight = Math.min(start.height, end.height) / 2 + paddingY;
+        for (let index = 1; index < points.length; index++) {
+          const [ax, ay] = points[index - 1];
+          const [bx, by] = points[index];
+          outlineBoxes.push({
+            left: Math.min(ax, bx) - paddingX,
+            right: Math.max(ax, bx) + paddingX,
+            top: Math.min(ay, by) - connectorHalfHeight,
+            bottom: Math.max(ay, by) + connectorHalfHeight,
+          });
+        }
+        return `M ${points.map(([x, y]) => `${x} ${y}`).join(" L ")}`;
+      });
+      setDrawing({ paths, outline: breadcrumbOutline(outlineBoxes, radius) });
     };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(element);
     for (const node of nodes.values()) observer.observe(node);
     for (const lane of lanes.values()) observer.observe(lane);
+    for (const cell of cells) observer.observe(cell);
     return () => observer.disconnect();
   }, [layout]);
 
-  return { grid, paths };
+  return { grid, ...drawing };
 }
 
 /** An ancestry diagram with one current location and one button per visible shared segment. */
 export function BranchingBreadcrumb({ home, routes, activeOccurrenceId, onSelect, onSelectCurrent, className }: BranchingBreadcrumbProps) {
   const { ref, compact } = useCompactWidth();
   return (
-    <nav ref={ref} aria-label="Breadcrumb" className={cn(floatingControlCardClassName, "box-border w-full min-w-0 max-w-full text-xs text-[var(--color-text-muted)]", className)}>
+    <nav ref={ref} aria-label="Breadcrumb" className={cn("box-border w-full min-w-0 max-w-full text-xs text-[var(--color-text-muted)]", className)}>
       <BranchingTrail key={activeOccurrenceId} {...{ home, routes, activeOccurrenceId, onSelect, onSelectCurrent, compact }} />
     </nav>
   );
@@ -95,7 +129,7 @@ function BranchingTrail({ home, routes, activeOccurrenceId, onSelect, onSelectCu
     const visible = compact ? diagram.routes.filter(({ occurrenceId }) => shown.has(occurrenceId)) : diagram.routes;
     return layoutBreadcrumb(visible, activeOccurrenceId);
   }, [activeOccurrenceId, compact, diagram, expanded, groups]);
-  const { grid, paths } = useConnectors(layout);
+  const { grid, paths, outline } = useConnectors(layout);
 
   function toggle(id: string | null) {
     setExpanded((previous) => {
@@ -106,8 +140,11 @@ function BranchingTrail({ home, routes, activeOccurrenceId, onSelect, onSelectCu
   }
 
   return (
-    <div className="max-h-[40vh] overflow-auto px-2.5 py-1">
-      <div ref={grid} className="relative mx-auto grid w-max items-center gap-x-[var(--space-lg,1.5rem)]" style={{ gridTemplateRows: `repeat(${layout.rowCount}, minmax(2rem, auto))` }}>
+    <div className="max-h-[40vh] overflow-auto p-2">
+      <div ref={grid} className={cn("relative mx-auto grid w-max items-center gap-x-[var(--space-lg,1.5rem)]", breadcrumbCardPaddingClassName, floatingControlCardRadiusClassName)} style={{ gridTemplateRows: `repeat(${layout.rowCount}, minmax(2rem, auto))` }}>
+        <svg aria-hidden="true" data-breadcrumb-outline="" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible fill-[var(--color-surface)] stroke-[var(--color-border)]">
+          <path d={outline} strokeWidth={outlineStroke} className={floatingControlCardShadowClassName} />
+        </svg>
         <svg aria-hidden="true" data-breadcrumb-connectors="" className="pointer-events-none absolute inset-0 h-full w-full fill-none stroke-current">
           {paths.map((path, i) => <path key={i} d={path} />)}
         </svg>
@@ -128,7 +165,7 @@ function BranchingTrail({ home, routes, activeOccurrenceId, onSelect, onSelectCu
             className: cn(crumb, current && "font-semibold text-[var(--color-text)]"),
           };
           return (
-            <div key={id} className="relative flex flex-col items-center" style={{ gridColumn: column, gridRow: row }}>
+            <div key={id} data-crumb-cell="" className="relative flex flex-col items-center" style={{ gridColumn: column, gridRow: row }}>
               {select ? (
                 <button {...attrs} className={cn(attrs.className, action)} type="button" aria-label={isHome ? home.label : undefined} onClick={select}>{label}</button>
               ) : <span {...attrs}>{label}</span>}

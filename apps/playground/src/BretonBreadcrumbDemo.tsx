@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BranchingBreadcrumb, Button, type BreadcrumbRoute } from "@behindthemusictree/ui";
+import { BreadcrumbDemoCanvas } from "./BreadcrumbDemoCanvas";
 
 const europe = ["world music", "music of Europe"];
 const france = [...europe, "music of Western Europe", "music of France"];
@@ -45,13 +46,15 @@ export function BretonBreadcrumbDemo() {
           </Button>
         ))}
       </div>
-      <BranchingBreadcrumb
-        home={{ label: "All genres", onSelect: () => setSelected("home") }}
-        routes={routes}
-        activeOccurrenceId={active}
-        onSelect={setSelected}
-        onSelectCurrent={() => setSelected(`${active}: ${current}`)}
-      />
+      <BreadcrumbDemoCanvas>
+        <BranchingBreadcrumb
+          home={{ label: "All genres", onSelect: () => setSelected("home") }}
+          routes={routes}
+          activeOccurrenceId={active}
+          onSelect={setSelected}
+          onSelectCurrent={() => setSelected(`${active}: ${current}`)}
+        />
+      </BreadcrumbDemoCanvas>
       <p className="text-sm">On narrow screens, scroll inside the diagram to reach each fork.</p>
       <output>{selected === null ? "Select a segment to inspect its occurrence." : `Selected: ${selected}`}</output>
     </section>

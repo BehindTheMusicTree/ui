@@ -34,10 +34,12 @@ appear as an ancestor. `onSelect(id)` receives the clicked occurrence; on shared
 prefers the active route when present. `onSelectCurrent`, when provided, handles the one current
 item separately.
 
-The diagram fills its allocated width. Below 480 px of container width it initially shows the
-active route; each fork on that route can reveal its alternatives. A large diagram scrolls inside
-its own card. The playground at `/?bretonBreadcrumb` shows one real path through French folk
-music and two fictional alternatives with forks at different depths.
+The diagram uses its allocated width to choose a layout, but the floating card follows the outline
+of the visible nodes and connecting lanes. Below 480 px of container width it initially shows the
+active route; each fork on that route can reveal its alternatives. A large diagram scrolls within
+that width. The playground shows both breadcrumbs together, followed by a Breton example with one
+real path through French folk music and two fictional alternatives. The Breton example is also
+available at `/?bretonBreadcrumb`.
 
 ## Development
 
