@@ -24,6 +24,7 @@ import {
   Pagination,
   DetailPanel,
   Breadcrumb,
+  BranchingBreadcrumb,
   PanelSection,
   PanelBleed,
   useObscuredInset,
@@ -144,6 +145,35 @@ function BreadcrumbDemo() {
   );
 }
 
+const ancestryRoutes = [
+  { occurrenceId: "one", items: [
+    { key: "origin", id: "origin-one", label: "Origin" },
+    { key: "parent-a", id: "parent-a", label: "Parent A" },
+    { key: "genre", id: "one", label: "Shared genre" },
+  ] },
+  { occurrenceId: "two", items: [
+    { key: "origin", id: "origin-two", label: "Origin" },
+    { key: "parent-b", id: "parent-b", label: "Parent B" },
+    { key: "genre", id: "two", label: "Shared genre" },
+  ] },
+];
+
+function BranchingBreadcrumbDemo() {
+  const [selected, setSelected] = useState("two");
+  return (
+    <section aria-label="Branching breadcrumb demo" className="space-y-2">
+      <BranchingBreadcrumb
+        home={{ label: "All genres", onSelect: () => setSelected("home") }}
+        routes={ancestryRoutes}
+        activeOccurrenceId="two"
+        onSelect={setSelected}
+        onSelectCurrent={() => setSelected("two")}
+      />
+      <output>Selected: {selected}</output>
+    </section>
+  );
+}
+
 export function App() {
   const [page, setPage] = useState(1);
 
@@ -187,6 +217,7 @@ export function App() {
       <PageAndFormDemo />
 
       <BreadcrumbDemo />
+      <BranchingBreadcrumbDemo />
 
       <DetailPanelDemo />
 
