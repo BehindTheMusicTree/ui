@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.27.3](https://github.com/BehindTheMusicTree/ui/compare/v0.27.2...v0.27.3) (2026-12-06)
+
+
+### Bug Fixes
+
+* **breadcrumb:** reduce branch card padding ([#84](https://github.com/BehindTheMusicTree/ui/issues/84)) ([9c78b86](https://github.com/BehindTheMusicTree/ui/commit/9c78b86b133e879d1f8db5ac1585b71a498c1583))
+
 ## [0.27.2](https://github.com/BehindTheMusicTree/ui/compare/v0.27.1...v0.27.2) (2026-12-06)
 
 
