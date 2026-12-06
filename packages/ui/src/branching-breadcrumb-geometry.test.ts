@@ -22,10 +22,11 @@ describe("breadcrumbOutline", () => {
 });
 
 describe("breadcrumbChevrons", () => {
-  it("centers one chevron on a shared stem regardless of its length", () => {
+  it("centers one chevron on overlapping runs on the same row", () => {
     expect(breadcrumbChevrons([
-      { angle: 90, axis: 12, start: 0, end: 48 },
-      { angle: 90, axis: 12, start: 0, end: 24 },
-    ])).toEqual(["translate(12 24) rotate(90)"]);
+      { y: 12, start: 0, end: 48 },
+      { y: 12, start: 0, end: 24 },
+      { y: 36, start: 0, end: 24 },
+    ])).toEqual(["translate(24 12)", "translate(12 36)"]);
   });
 });

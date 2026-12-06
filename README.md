@@ -35,9 +35,9 @@ prefers the active route when present. `onSelectCurrent`, when provided, handles
 item separately.
 
 The diagram uses its allocated width to choose a layout. Between forks and joins, nodes are spaced
-evenly on their lane, with one chevron per connecting segment. The floating card follows each lane,
-leaving a gap between parallel branches. Below 480 px of container width it initially shows the
-active route; each fork on that route can reveal its alternatives. A large diagram scrolls within
+evenly on their lane, with one chevron per horizontal connecting segment where it fits. The floating
+card follows each lane, leaving a gap between parallel branches. Below 480 px of container width it
+initially shows the active route; each fork on that route can reveal its alternatives. A large diagram scrolls within
 that width. The playground shows both breadcrumbs together, followed by a Breton example with one
 real path through French folk music and two fictional alternatives. The Breton example is also
 available at `/?bretonBreadcrumb`.

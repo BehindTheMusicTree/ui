@@ -1,25 +1,20 @@
 export interface ChevronRun {
-  angle: 0 | 90 | 270;
-  axis: number;
+  y: number;
   start: number;
   end: number;
 }
 
 export function breadcrumbChevrons(runs: readonly ChevronRun[]): string[] {
-  const tracks = new Map<string, ChevronRun[]>();
+  const tracks = new Map<number, ChevronRun[]>();
   for (const run of runs) {
-    const key = `${run.angle}:${run.axis}`;
-    const track = tracks.get(key) ?? [];
+    const track = tracks.get(run.y) ?? [];
     track.push(run);
-    tracks.set(key, track);
+    tracks.set(run.y, track);
   }
   const transforms: string[] = [];
-  function place({ angle, axis, start, end }: ChevronRun) {
-    const length = end - start;
-    if (length < 8) return;
-    const along = (start + end) / 2;
-    const coordinates = angle === 0 ? `${along} ${axis}` : `${axis} ${along}`;
-    transforms.push(`translate(${coordinates}) rotate(${angle})`);
+  function place({ y, start, end }: ChevronRun) {
+    if (end - start < 8) return;
+    transforms.push(`translate(${(start + end) / 2} ${y})`);
   }
   for (const track of tracks.values()) {
     track.sort((a, b) => a.start - b.start);
