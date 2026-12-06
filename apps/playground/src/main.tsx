@@ -1,11 +1,15 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { BretonBreadcrumbPage } from "./BretonBreadcrumbDemo";
 import { PanelCoverDemo } from "./PanelCoverDemo";
 import "./index.css";
 
+const params = new URLSearchParams(window.location.search);
+const Demo = params.has("panelCover") ? PanelCoverDemo : params.has("bretonBreadcrumb") ? BretonBreadcrumbPage : App;
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {new URLSearchParams(window.location.search).has("panelCover") ? <PanelCoverDemo /> : <App />}
+    <Demo />
   </StrictMode>,
 );

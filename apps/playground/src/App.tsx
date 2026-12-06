@@ -30,6 +30,8 @@ import {
   useObscuredInset,
 } from "@behindthemusictree/ui";
 import { FaStar } from "react-icons/fa";
+import { BreadcrumbDemoCanvas } from "./BreadcrumbDemoCanvas";
+import { BretonBreadcrumbDemo } from "./BretonBreadcrumbDemo";
 
 function DetailPanelDemo() {
   const ref = useRef<HTMLDivElement>(null);
@@ -131,7 +133,7 @@ function BreadcrumbDemo() {
   const [depth, setDepth] = useState(path.length);
   const items = path.slice(0, depth).map((name) => ({ id: name, label: name }));
   return (
-    <section className="relative h-24 rounded-lg bg-gray-100">
+    <BreadcrumbDemoCanvas>
       {depth > 0 && (
         <Breadcrumb
           className="absolute left-1/2 top-3 max-w-[calc(100%-24px)] -translate-x-1/2"
@@ -141,7 +143,7 @@ function BreadcrumbDemo() {
           onSelectCurrent={() => setDepth(path.length)}
         />
       )}
-    </section>
+    </BreadcrumbDemoCanvas>
   );
 }
 
@@ -162,13 +164,15 @@ function BranchingBreadcrumbDemo() {
   const [selected, setSelected] = useState("two");
   return (
     <section aria-label="Branching breadcrumb demo" className="space-y-2">
-      <BranchingBreadcrumb
-        home={{ label: "All genres", onSelect: () => setSelected("home") }}
-        routes={ancestryRoutes}
-        activeOccurrenceId="two"
-        onSelect={setSelected}
-        onSelectCurrent={() => setSelected("two")}
-      />
+      <BreadcrumbDemoCanvas>
+        <BranchingBreadcrumb
+          home={{ label: "All genres", onSelect: () => setSelected("home") }}
+          routes={ancestryRoutes}
+          activeOccurrenceId="two"
+          onSelect={setSelected}
+          onSelectCurrent={() => setSelected("two")}
+        />
+      </BreadcrumbDemoCanvas>
       <output>Selected: {selected}</output>
     </section>
   );
@@ -216,8 +220,12 @@ export function App() {
 
       <PageAndFormDemo />
 
-      <BreadcrumbDemo />
-      <BranchingBreadcrumbDemo />
+      <div className="relative left-1/2 w-[min(calc(100vw-4rem),72rem)] -translate-x-1/2 space-y-8">
+        <BreadcrumbDemo />
+        <BranchingBreadcrumbDemo />
+        <BretonBreadcrumbDemo />
+        <a href="?bretonBreadcrumb" className="underline">Open the Breton example on its own</a>
+      </div>
 
       <DetailPanelDemo />
 

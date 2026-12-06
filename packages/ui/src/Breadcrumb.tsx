@@ -2,6 +2,7 @@
 
 import { Fragment, ReactNode, useState } from "react";
 import { MdHome } from "react-icons/md";
+import { breadcrumbCardPaddingClassName } from "./breadcrumb-card";
 import { cn } from "./class-name";
 import { floatingControlCardClassName } from "./floating-control";
 
@@ -58,7 +59,8 @@ export function Breadcrumb({
       aria-label="Breadcrumb"
       className={cn(
         floatingControlCardClassName,
-        "box-border flex max-w-full items-center gap-1 overflow-hidden whitespace-nowrap px-2.5 py-1 text-xs text-[var(--color-text-muted)]",
+        breadcrumbCardPaddingClassName,
+        "box-border flex max-w-full items-center gap-1 overflow-hidden whitespace-nowrap text-xs text-[var(--color-text-muted)]",
         className,
       )}
     >
