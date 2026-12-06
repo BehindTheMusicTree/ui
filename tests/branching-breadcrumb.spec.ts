@@ -89,14 +89,14 @@ test("the 375px layout discloses an alternate connector at the active fork", asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 
-test("the wide Breton example fits and shares the linear card styling", async ({ page }) => {
+test("the wide Breton example fits and uses a tighter version of the linear card", async ({ page }) => {
   await page.setViewportSize({ width: 1152, height: 900 });
   await page.goto("/");
   const linear = page.getByRole("navigation", { name: "Breadcrumb", exact: true }).first();
   const demo = page.getByRole("region", { name: "Breton folk music example" });
   const outline = demo.locator("[data-breadcrumb-outline] path");
   await expect(outline).toHaveAttribute("d", /Z$/);
-  expect(await outline.evaluate((path) => {
+  const { padding: branchingPadding, ...branchingStyle } = await outline.evaluate((path) => {
     const grid = path.closest("svg")!.parentElement!;
     const viewport = grid.parentElement!;
     const style = getComputedStyle(path);
@@ -108,7 +108,8 @@ test("the wide Breton example fits and shares the linear card styling", async ({
       background: style.fill,
       shadow: style.filter,
     };
-  })).toEqual(await linear.evaluate((nav) => {
+  });
+  const { padding: linearPadding, ...linearStyle } = await linear.evaluate((nav) => {
     const style = getComputedStyle(nav);
     return {
       fits: true,
@@ -118,7 +119,10 @@ test("the wide Breton example fits and shares the linear card styling", async ({
       background: style.backgroundColor,
       shadow: style.filter,
     };
-  }));
+  });
+  expect(branchingPadding).toBe("2px 8px");
+  expect(linearPadding).toBe("4px 10px");
+  expect(branchingStyle).toEqual(linearStyle);
 });
 
 test("the shorter Celtic lane distributes its nodes between the fork and the junction", async ({ page }) => {
