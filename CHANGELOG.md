@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.27.0](https://github.com/BehindTheMusicTree/ui/compare/v0.26.0...v0.27.0) (2026-12-06)
+
+
+### Features
+
+* **breadcrumb:** add branching ancestry navigation ([#78](https://github.com/BehindTheMusicTree/ui/issues/78)) ([083d0e1](https://github.com/BehindTheMusicTree/ui/commit/083d0e1f12b283b7321fedda638641c21f1eaceb))
+
 ## [0.26.0] - 2026-11-14
 
 ### Added
