@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.27.2](https://github.com/BehindTheMusicTree/ui/compare/v0.27.1...v0.27.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* **breadcrumb:** improve branching lane continuity ([#82](https://github.com/BehindTheMusicTree/ui/issues/82)) ([0a1137a](https://github.com/BehindTheMusicTree/ui/commit/0a1137a2f3b93d8a59a0f8b04aae9c6c5a4ce28c))
+
 ## [0.27.1](https://github.com/BehindTheMusicTree/ui/compare/v0.27.0...v0.27.1) (2026-12-06)
 
 
