@@ -8,7 +8,9 @@ async function outlineCoverage(demo: Locator) {
   return demo.evaluate((element) => {
     const outline = element.querySelector<SVGPathElement>("[data-breadcrumb-outline] path");
     if (!outline) return null;
-    const origin = outline.ownerSVGElement!.getBoundingClientRect();
+    const svg = outline.ownerSVGElement!;
+    const origin = svg.getBoundingClientRect();
+    const { paddingTop, rowGap } = getComputedStyle(svg.parentElement!);
     const box = (node: Element) => node.getBoundingClientRect();
     const inside = (x: number, y: number) => outline.isPointInFill(new DOMPoint(x - origin.left, y - origin.top));
     const controls = [...element.querySelectorAll('[data-crumb], button[aria-label="Alternative paths"]')];
@@ -19,7 +21,12 @@ async function outlineCoverage(demo: Locator) {
     const upper = controls.find((node) => node.textContent === "Parent B");
     const gap = lower && upper ? { x: (box(lower).left + box(lower).right) / 2, y: (box(lower).top + box(upper).bottom) / 2 } : null;
     const arrows = [...element.querySelectorAll<SVGPolylineElement>("[data-breadcrumb-connectors] polyline")];
+    const stemArrows = arrows.filter((arrow) => arrow.matches('[transform$="rotate(90)"], [transform$="rotate(270)"]'));
+    const lowerFoot = lower ? box(lower).bottom + parseFloat(paddingTop) - 1 : null;
     return {
+      rowGap,
+      coversLowerElbows: lowerFoot !== null && stemArrows.length > 0 && stemArrows.every((arrow) =>
+        inside(origin.left + arrow.transform.baseVal.getItem(0).matrix.e, lowerFoot)),
       leavesGap: gap !== null && !inside(gap.x, gap.y),
       enclosesChevrons: arrows.length > 0 && arrows.every((arrow) => {
         const { left, right, top, bottom } = box(arrow);
@@ -50,6 +57,8 @@ test("wide ancestry shares one origin and endpoint with two connected lanes", as
   await expect(chevrons(demo).and(demo.locator('[transform$="rotate(270)"]'))).toHaveCount(1);
   expect((await a.boundingBox())!.y).toBeGreaterThan((await b.boundingBox())!.y);
   await expect.poll(() => outlineCoverage(demo)).toEqual({
+    rowGap: "8px",
+    coversLowerElbows: true,
     enclosesControls: true,
     enclosesChevrons: true,
     leavesGap: true,

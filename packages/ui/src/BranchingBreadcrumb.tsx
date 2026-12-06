@@ -56,6 +56,7 @@ function useConnectors(layout: ReturnType<typeof layoutBreadcrumb>) {
       const radius = parseFloat(styles.borderTopLeftRadius);
       const boxes = new Map([...nodes].map(([id, node]) => [id, node.getBoundingClientRect()]));
       const mid = (box: DOMRect) => box.top - origin.top + box.height / 2;
+      const paddedBottom = (box: DOMRect) => box.bottom - origin.top + paddingY;
       const outlineBoxes: OutlineBox[] = [];
       const tracks = new Map(Array.from(cells, ([id, cell]) => [id, cell.getBoundingClientRect()]));
       const controls = new Map(Array.from(cells, ([id, cell]) => [id, cell.firstElementChild!.getBoundingClientRect()]));
@@ -80,7 +81,7 @@ function useConnectors(layout: ReturnType<typeof layoutBreadcrumb>) {
           left: x - box.width / 2 - paddingX,
           right: x + box.width / 2 + paddingX,
           top: box.top - origin.top - paddingY,
-          bottom: box.bottom - origin.top + paddingY,
+          bottom: paddedBottom(box),
         });
       }
       const runs: ChevronRun[] = [];
@@ -101,19 +102,22 @@ function useConnectors(layout: ReturnType<typeof layoutBreadcrumb>) {
           outlineBoxes.push({ left: left - 1, right: right + 1, top: axis - laneHalfHeight, bottom: axis + laneHalfHeight });
           runs.push({ angle: 0, axis, start: left, end: right });
         }
-        function vertical(axis: number, fromY: number, toY: number) {
+        function vertical(axis: number, fromY: number, toY: number, bottom: number) {
           const start = Math.min(fromY, toY);
           const end = Math.max(fromY, toY);
-          outlineBoxes.push({ left: axis - stemWidth, right: axis + stemWidth, top: start, bottom: end });
+          outlineBoxes.push({ left: axis - stemWidth, right: axis + stemWidth, top: start, bottom });
           runs.push({ angle: fromY < toY ? 90 : 270, axis, start, end });
         }
+        const laneBottom = y + laneHalfHeight;
         if (y1 !== y) {
           horizontal(x1, bend1, y1);
-          vertical(bend1, y1, y);
+          const bottom = y1 > y ? paddedBottom(start) : y2 === y ? paddedBottom(end) : laneBottom;
+          vertical(bend1, y1, y, bottom);
         }
         horizontal(y1 === y ? x1 : bend1, y2 === y ? x2 : bend2, y);
         if (y2 !== y) {
-          vertical(bend2, y, y2);
+          const bottom = y2 > y ? paddedBottom(end) : y1 === y ? paddedBottom(start) : laneBottom;
+          vertical(bend2, y, y2, bottom);
           horizontal(bend2, x2, y2);
         }
       }
@@ -170,7 +174,7 @@ function BranchingTrail({ home, routes, activeOccurrenceId, onSelect, onSelectCu
 
   return (
     <div className="max-h-[40vh] overflow-auto p-2">
-      <div ref={grid} className={cn("relative mx-auto grid w-max items-start gap-x-[var(--space-lg,1.5rem)] gap-y-[var(--space-md,1rem)]", breadcrumbCardPaddingClassName, floatingControlCardRadiusClassName)} style={{ gridTemplateRows: `repeat(${layout.rowCount}, minmax(2rem, auto))` }}>
+      <div ref={grid} className={cn("relative mx-auto grid w-max items-start gap-x-[var(--space-lg,1.5rem)] gap-y-[var(--space-sm,0.5rem)]", breadcrumbCardPaddingClassName, floatingControlCardRadiusClassName)} style={{ gridTemplateRows: `repeat(${layout.rowCount}, minmax(2rem, auto))` }}>
         <svg aria-hidden="true" data-breadcrumb-outline="" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible fill-[var(--color-surface)] stroke-[var(--color-border)]">
           <path d={outline} strokeWidth={outlineStroke} className={floatingControlCardShadowClassName} />
         </svg>
