@@ -218,6 +218,7 @@ export function App() {
 
       <BreadcrumbDemo />
       <BranchingBreadcrumbDemo />
+      <a href="?bretonBreadcrumb" className="underline">Try the Breton folk music example</a>
 
       <DetailPanelDemo />
 

@@ -36,7 +36,8 @@ item separately.
 
 The diagram fills its allocated width. Below 480 px of container width it initially shows the
 active route; each fork on that route can reveal its alternatives. A large diagram scrolls inside
-its own card.
+its own card. The playground at `/?bretonBreadcrumb` shows one real path through French folk
+music and two fictional alternatives with forks at different depths.
 
 ## Development
 

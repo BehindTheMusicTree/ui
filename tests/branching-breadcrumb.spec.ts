@@ -60,3 +60,29 @@ test("the 375px layout discloses an alternate connector at the active fork", asy
   await expect(demo.getByRole("status")).toHaveText("Selected: parent-a");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
+
+test("the Breton example reveals alternatives at two separate forks", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/?bretonBreadcrumb");
+  const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
+  const forks = breadcrumb.getByRole("button", { name: "Alternative paths" });
+  const celtic = breadcrumb.getByRole("button", { name: "Celtic folk music", exact: true });
+  const brittany = breadcrumb.getByRole("button", { name: "music of Brittany", exact: true });
+  await expect(forks).toHaveCount(2);
+  await expect(forks.nth(0)).toHaveAccessibleDescription("music of Europe");
+  await expect(forks.nth(1)).toHaveAccessibleDescription("music of France");
+  await expect(celtic).toHaveCount(0);
+  await expect(brittany).toHaveCount(0);
+  await forks.nth(1).click();
+  await expect(brittany).toBeVisible();
+  await expect(celtic).toHaveCount(0);
+  await forks.nth(0).click();
+  await expect(celtic).toBeVisible();
+  await expect(breadcrumb.getByRole("button", { name: "Breton folk music", exact: true })).toHaveCount(1);
+  await celtic.click();
+  await expect(page.getByRole("status")).toHaveText("Selected: celtic: Celtic folk music");
+  await page.getByRole("button", { name: "Fictional Celtic path" }).click();
+  await expect(celtic).toBeVisible();
+  await expect(brittany).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
