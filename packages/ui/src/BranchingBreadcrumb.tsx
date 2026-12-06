@@ -7,7 +7,6 @@ import { breadcrumbChevrons, type ChevronRun } from "./branching-breadcrumb-chev
 import { groupAlternativeRoutes, homeId, layoutBreadcrumb } from "./branching-breadcrumb-layout";
 import { buildBranchingBreadcrumb, type BreadcrumbRoute } from "./branching-breadcrumb-model";
 import { breadcrumbOutline, type OutlineBox } from "./branching-breadcrumb-outline";
-import { breadcrumbCardPaddingClassName } from "./breadcrumb-card";
 import { cn } from "./class-name";
 import { floatingControlCardRadiusClassName, floatingControlCardShadowClassName } from "./floating-control";
 
@@ -174,7 +173,7 @@ function BranchingTrail({ home, routes, activeOccurrenceId, onSelect, onSelectCu
 
   return (
     <div className="max-h-[40vh] overflow-auto p-2">
-      <div ref={grid} className={cn("relative mx-auto grid w-max items-start gap-x-[var(--space-lg,1.5rem)] gap-y-[var(--space-sm,0.5rem)]", breadcrumbCardPaddingClassName, floatingControlCardRadiusClassName)} style={{ gridTemplateRows: `repeat(${layout.rowCount}, minmax(2rem, auto))` }}>
+      <div ref={grid} className={cn("relative mx-auto grid w-max items-start gap-x-[var(--space-lg,1.5rem)] gap-y-[var(--space-sm,0.5rem)] px-[var(--space-sm,0.5rem)] py-0.5", floatingControlCardRadiusClassName)} style={{ gridTemplateRows: `repeat(${layout.rowCount}, minmax(2rem, auto))` }}>
         <svg aria-hidden="true" data-breadcrumb-outline="" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible fill-[var(--color-surface)] stroke-[var(--color-border)]">
           <path d={outline} strokeWidth={outlineStroke} className={floatingControlCardShadowClassName} />
         </svg>
