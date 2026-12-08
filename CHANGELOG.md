@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.28.0](https://github.com/BehindTheMusicTree/ui/compare/v0.27.4...v0.28.0) (2026-12-08)
+
+
+### Features
+
+* **detail-panel:** show the panel title in its header below md ([#88](https://github.com/BehindTheMusicTree/ui/issues/88)) ([04a7aa1](https://github.com/BehindTheMusicTree/ui/commit/04a7aa1eba3345077f4771f3875ad2a1e267295f))
+
 ## [0.27.4](https://github.com/BehindTheMusicTree/ui/compare/v0.27.3...v0.27.4) (2026-12-06)
 
 
