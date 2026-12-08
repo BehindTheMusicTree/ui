@@ -1,14 +1,13 @@
 "use client";
 
 import { RefObject, useEffect, useState } from "react";
+import { SHEET_VIEWPORT_QUERY } from "./useSheetViewport";
 
 export interface ObscuredInset {
   left?: number;
   right?: number;
   bottom?: number;
 }
-
-const SHEET_QUERY = "(max-width: 47.999rem)";
 
 function measure(panel: HTMLElement): ObscuredInset {
   const canvas = panel.offsetParent;
@@ -19,7 +18,7 @@ function measure(panel: HTMLElement): ObscuredInset {
   if (edge && edge !== "left" && edge !== "right" && edge !== "bottom") {
     throw new Error(`Invalid --detail-panel-obscured-edge: ${edge}`);
   }
-  if (edge === "bottom" || (!edge && panel.dataset.sheet === "true" && window.matchMedia(SHEET_QUERY).matches)) {
+  if (edge === "bottom" || (!edge && panel.dataset.sheet === "true" && window.matchMedia(SHEET_VIEWPORT_QUERY).matches)) {
     return { bottom: Math.max(0, Math.round(canvasRect.bottom - panelRect.top)) };
   }
   if (edge === "right" || (!edge && panel.dataset.side === "right")) {

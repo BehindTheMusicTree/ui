@@ -26,6 +26,7 @@ export * from "./Combobox";
 export * from "./SearchCombobox";
 export * from "./PanelEdgeTab";
 export * from "./useObscuredInset";
+export * from "./useSheetViewport";
 export * from "./ActionBand";
 export * from "./panel-label";
 export * from "./PanelBleed";

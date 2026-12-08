@@ -44,11 +44,15 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   /** Header colors, for content that tints the header (e.g. a genre's fill). */
   headerAccent?: { background: string; color: string };
   /**
-   * A floating search field over the panel shows the title and offers the close action: the title stays for
-   * assistive tech only, the close button goes, and the header clears the field. Escape and the sheet drag still close.
+   * A floating search field over the panel shows the title from `md`; below it the header shows the title and a
+   * Close button. From `md` the title stays for assistive tech only, the close button goes, and the header clears
+   * the field. Escape and the sheet drag still close.
    */
   titleInSearch?: boolean;
-  /** Full-width cover above the body; with titleInSearch it starts behind the floating search field. */
+  /**
+   * Full-width cover above the body. With titleInSearch, from `md` it starts behind the floating search field and
+   * the header overlays it; below `md` the header sits above the cover, so the title is not drawn over the image.
+   */
   cover?: ReactNode;
   /** Grows the panel across the canvas up to the opposite column; `aside` becomes a second column. */
   expanded?: boolean;
@@ -153,6 +157,10 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   const hasAside = expanded && aside != null;
   const hasCover = cover != null;
   const overlayHeader = hasCover && titleInSearch;
+  // The overlaid header only takes its accent from variables: it is in the flow below `md`, where the accent applies.
+  const overlayAccentStyle = overlayHeader && headerAccent
+    ? ({ "--panel-header-bg": headerAccent.background, "--panel-header-fg": headerAccent.color } as CSSProperties)
+    : undefined;
 
   const body = hasAside ? (
     <div
@@ -220,33 +228,37 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
             onPointerCancel={() => (grabberDragRef.current = null)}
             onKeyDown={() => (grabberDragRef.current = null)}
             onClick={onGrabberClick}
-            className={cn("hidden h-[var(--layout-touch-target)] w-full shrink-0 cursor-grab touch-none items-center justify-center text-[var(--color-text-muted)] before:h-1 before:w-9 before:rounded-full before:bg-current before:opacity-40 before:content-[''] max-md:flex", overlayHeader && "absolute inset-x-0 top-0 z-10")}
+            className={cn("hidden h-[var(--layout-touch-target)] w-full shrink-0 cursor-grab touch-none items-center justify-center text-[var(--color-text-muted)] before:h-1 before:w-9 before:rounded-full before:bg-current before:opacity-40 before:content-[''] max-md:flex")}
           />
         )}
         <header
-          style={overlayHeader ? undefined : accentStyle}
+          style={overlayHeader ? overlayAccentStyle : accentStyle}
           className={cn(
             "flex shrink-0 items-center gap-2 px-panel-x pb-2 pt-4",
-            titleInSearch && "justify-end",
+            titleInSearch && "md:justify-end",
             // A peeking mobile sheet sits below the search field, so only taller panels need to clear it.
             titleInSearch &&
               (isSheet && !sheetFull
                 ? "md:pt-search-clear"
                 : "pt-search-clear"),
-            overlayHeader && "pointer-events-none absolute inset-x-0 top-0 z-20 [&>*]:pointer-events-auto",
+            overlayHeader && "md:pointer-events-none md:absolute md:inset-x-0 md:top-0 md:z-20 md:[&>*]:pointer-events-auto",
+            overlayHeader && "max-md:bg-[var(--panel-header-bg)] max-md:text-[var(--panel-header-fg)]",
             headerClassName,
           )}
         >
           {headerStart}
-          <h2 id={titleId} className={cn("min-w-0 flex-1 break-words text-title", titleInSearch && "sr-only")}>
+          <h2 id={titleId} className={cn("min-w-0 flex-1 break-words text-title", titleInSearch && "md:sr-only")}>
             {title}
           </h2>
           {headerActions}
-          {!titleInSearch && (
-            <IconButton aria-label="Close" onClick={onClose} style={accentStyle && { color: "inherit" }}>
-              <X aria-hidden="true" className="h-4 w-4" />
-            </IconButton>
-          )}
+          <IconButton
+            aria-label="Close"
+            onClick={onClose}
+            className={titleInSearch ? "md:hidden" : undefined}
+            style={accentStyle && { color: "inherit" }}
+          >
+            <X aria-hidden="true" className="h-4 w-4" />
+          </IconButton>
         </header>
         {hasCover ? (
           <div className={cn("min-h-0 flex-1 overflow-y-auto", SCROLL_AREA)} data-panel-cover-scroll="">

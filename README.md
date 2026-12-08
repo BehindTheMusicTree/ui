@@ -59,7 +59,9 @@ publishes it on npm.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
 
-`DetailPanel` accepts a `cover` slot for a full-width image above its body. With `titleInSearch`, the cover starts at the panel’s top edge behind the host’s floating search field; header controls remain overlaid and the title remains available to assistive technology. Put image credits in the body.
+`DetailPanel` accepts a `cover` slot for a full-width image above its body. With `titleInSearch`, from `md` the title moves into the host’s floating search field: the header drops its Close button, the cover starts at the panel’s top edge behind the field, and the header overlays it; the title stays available to assistive technology. Below `md` the header keeps the title and a Close button, and sits above the cover. The breakpoint is CSS-only on the panel side. Put image credits in the body.
+
+`useSheetViewport()` returns whether the viewport is below `md` (the `DetailPanel` sheet breakpoint, `SHEET_VIEWPORT_QUERY`), for host code that must match the panel's layout in JavaScript, such as a search field whose value cannot be responsive in CSS. It returns `false` during server rendering.
 
 Run `pnpm test:browser` after `pnpm build` for Chromium panel layout regressions (install the browser with `pnpm exec playwright install chromium`). The playground fixture is available at `/?panelCover`; `expanded`, `tall` and `noCover` query flags exercise its variants.
 
