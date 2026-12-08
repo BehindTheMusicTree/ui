@@ -27,6 +27,7 @@ test("cover starts behind floating search and credits stay in the body", async (
 test("mobile grabber and overlaid header controls remain clickable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?panelCover");
+  await expect(page.getByRole("heading", { name: "Cover demo" })).toBeVisible();
   await page.getByRole("button", { name: "Toggle width" }).click();
   await expect(page.getByText("Family column")).toBeVisible();
   await page.getByRole("button", { name: "Toggle width" }).click();
@@ -34,6 +35,19 @@ test("mobile grabber and overlaid header controls remain clickable", async ({ pa
   await expect(page.getByRole("button", { name: "Resize panel" })).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Escape");
   await expect(page.getByText("Panel closed")).toBeVisible();
+});
+
+test("mobile header Close button closes the panel", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?panelCover");
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByText("Panel closed")).toBeVisible();
+});
+
+test("from md the header close button is hidden", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/?panelCover");
+  await expect(page.getByRole("button", { name: "Close" })).toBeHidden();
 });
 
 test("panels without a cover keep their content reachable", async ({ page }) => {

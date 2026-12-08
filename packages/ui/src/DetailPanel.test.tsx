@@ -28,14 +28,19 @@ describe("DetailPanel", () => {
   });
 
   describe("titleInSearch", () => {
-    it("drops the close button", () => {
-      setup({ titleInSearch: true });
-      expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+    it("hides the close button from md, where the search field is the close action", () => {
+      const { onClose } = setup({ titleInSearch: true });
+      const close = screen.getByRole("button", { name: "Close" });
+      expect(close).toHaveClass("md:hidden");
+      fireEvent.click(close);
+      expect(onClose).toHaveBeenCalledTimes(1);
     });
 
-    it("keeps the title for assistive tech only", () => {
+    it("shows the title from md only through the search field, and keeps it for assistive tech below", () => {
       setup({ titleInSearch: true });
-      expect(screen.getByRole("heading", { name: "Rock" })).toHaveClass("sr-only");
+      const heading = screen.getByRole("heading", { name: "Rock" });
+      expect(heading).toHaveClass("md:sr-only");
+      expect(heading).not.toHaveClass("sr-only");
       expect(screen.getByRole("complementary", { name: "Rock" })).toBeInTheDocument();
     });
 
@@ -60,14 +65,27 @@ describe("DetailPanel", () => {
       const cover = screen.getByRole("img", { name: "Rock cover" });
       const scroller = cover.closest("[data-panel-cover-scroll]");
       expect(scroller).toContainElement(screen.getByText("body"));
-      expect(screen.getByRole("banner")).toHaveClass("absolute");
-      expect(screen.getByRole("heading", { name: "Rock" })).toHaveClass("sr-only");
+      expect(screen.getByRole("banner")).toHaveClass("md:absolute");
+      expect(screen.getByRole("banner")).not.toHaveClass("absolute");
+      expect(screen.getByRole("heading", { name: "Rock" })).toHaveClass("md:sr-only");
     });
 
     it("keeps the normal header when there is no floating search", () => {
       setup({ cover: <img src="/cover.jpg" alt="Rock cover" /> });
       expect(screen.getByRole("banner")).not.toHaveClass("absolute");
-      expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Close" })).not.toHaveClass("md:hidden");
+    });
+
+    it("passes the header accent as variables for the overlaid header below md", () => {
+      setup({
+        titleInSearch: true,
+        cover: <img src="/cover.jpg" alt="Rock cover" />,
+        headerAccent: { background: "rgb(255, 0, 0)", color: "rgb(255, 255, 255)" },
+      });
+      const banner = screen.getByRole("banner");
+      expect(banner).toHaveStyle("--panel-header-bg: rgb(255, 0, 0); --panel-header-fg: rgb(255, 255, 255)");
+      expect(banner).not.toHaveStyle({ backgroundColor: "rgb(255, 0, 0)" });
+      expect(banner).toHaveClass("max-md:bg-[var(--panel-header-bg)]");
     });
 
     it("keeps both columns and expansion controls with a cover", () => {
