@@ -346,6 +346,14 @@ describe("DetailPanel", () => {
       expect(grabber()).toHaveAttribute("aria-expanded", "false");
     });
 
+    it("does not reuse the origin of a finished header drag", () => {
+      setup();
+      drag(header(), -100);
+      fireEvent.pointerDown(screen.getByText("body"), { clientX: 100, clientY: 400, isPrimary: true });
+      fireEvent.pointerUp(header(), { clientX: 100, clientY: 500, isPrimary: true });
+      expect(grabber()).toHaveAttribute("aria-expanded", "true");
+    });
+
     it("ignores a pointerup from another pointer", () => {
       const { onClose } = setup();
       fireEvent.pointerDown(header(), { clientY: 300, isPrimary: true, pointerId: 1 });

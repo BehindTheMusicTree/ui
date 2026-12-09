@@ -155,6 +155,11 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     sheetDragRef.current = null;
     if (!dragged) setSheetFull((full) => !full);
   };
+  // A finished header drag must not leave its origin for a later pointerup, such as one from a press in the body.
+  const onHeaderPointerUp = (event: PointerEvent<HTMLElement>) => {
+    endSheetDrag(event);
+    if (sheetDragRef.current?.pointerId === event.pointerId) sheetDragRef.current = null;
+  };
   // Below md only: from md the header is not a sheet handle, and a mouse drag there must not close the panel.
   const onHeaderPointerDown = (event: PointerEvent<HTMLElement>) => {
     const control = event.target instanceof Element ? event.target.closest(SHEET_DRAG_IGNORE_SELECTOR) : null;
@@ -258,7 +263,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
         )}
         <header
           onPointerDown={isSheet ? onHeaderPointerDown : undefined}
-          onPointerUp={isSheet ? endSheetDrag : undefined}
+          onPointerUp={isSheet ? onHeaderPointerUp : undefined}
           onPointerCancel={isSheet ? clearSheetDrag : undefined}
           style={overlayHeader ? overlayAccentStyle : accentStyle}
           className={cn(
