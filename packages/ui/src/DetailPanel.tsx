@@ -130,7 +130,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   const startSheetDrag = (event: PointerEvent<HTMLElement>) => {
     // Any press drops an origin left by an earlier one, so its pointerup cannot resize the sheet.
     sheetDragRef.current = null;
-    // A secondary finger or a right click must not overwrite the origin of the primary gesture.
+    // A secondary finger or a right click starts no drag, and cancels one in progress.
     if (!event.isPrimary || event.button !== 0) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
     sheetDragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, dragged: false };
@@ -161,10 +161,6 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     const dragsSheet = window.matchMedia(SHEET_VIEWPORT_QUERY).matches && !(control && event.currentTarget.contains(control));
     if (dragsSheet) startSheetDrag(event);
     else sheetDragRef.current = null;
-  };
-  const onHeaderPointerUp = (event: PointerEvent<HTMLElement>) => {
-    endSheetDrag(event);
-    sheetDragRef.current = null;
   };
 
   useEffect(() => {
@@ -262,7 +258,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
         )}
         <header
           onPointerDown={isSheet ? onHeaderPointerDown : undefined}
-          onPointerUp={isSheet ? onHeaderPointerUp : undefined}
+          onPointerUp={isSheet ? endSheetDrag : undefined}
           onPointerCancel={isSheet ? clearSheetDrag : undefined}
           style={overlayHeader ? overlayAccentStyle : accentStyle}
           className={cn(
