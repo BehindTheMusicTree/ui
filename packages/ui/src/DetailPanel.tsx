@@ -15,8 +15,11 @@ import { X } from "lucide-react";
 import { cn } from "./class-name";
 import { IconButton } from "./IconButton";
 import { PanelEdgeTab, PanelEdgeTabProps } from "./PanelEdgeTab";
+import { SHEET_VIEWPORT_QUERY } from "./useSheetViewport";
 
 const SHEET_DRAG_THRESHOLD_PX = 32;
+// Controls keep their taps as clicks, so a drag starting on one must not resize the sheet.
+const SHEET_DRAG_IGNORE_SELECTOR = "a[href],button,input,select,textarea,label,summary,[contenteditable]:not([contenteditable='false']),[role='button'],[role='link'],[role='checkbox'],[role='switch'],[role='tab'],[role='menuitem'],[role='slider']";
 // Owns the panel's horizontal margin and the vertical rhythm between sections; see the DetailPanel doc.
 const BODY_FLOW = "flex flex-col gap-panel-gap px-panel-x pt-2 pb-4 [&>*]:shrink-0";
 const SCROLL_AREA = "[scrollbar-color:var(--color-text-muted)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-0 [&::-webkit-scrollbar-thumb]:bg-[var(--color-text-muted)]";
@@ -122,25 +125,42 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   const [sheetFull, setSheetFull] = useState(false);
   // A fully raised mobile sheet keeps the search-clear top inset, which the compact header padding would override.
   const compactSheetHeader = isSheet && !(titleInSearch && sheetFull);
-  const grabberDragRef = useRef<{ startY: number; dragged: boolean } | null>(null);
-  const onGrabberPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+  // The grabber and the sheet header share one drag: a vertical gesture resizes the sheet, a tap leaves it alone.
+  const sheetDragRef = useRef<{ startX: number; startY: number; dragged: boolean } | null>(null);
+  const startSheetDrag = (event: PointerEvent<HTMLElement>) => {
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    grabberDragRef.current = { startY: event.clientY, dragged: false };
+    sheetDragRef.current = { startX: event.clientX, startY: event.clientY, dragged: false };
   };
-  const onGrabberPointerUp = (event: PointerEvent<HTMLButtonElement>) => {
-    const drag = grabberDragRef.current;
+  const endSheetDrag = (event: PointerEvent<HTMLElement>) => {
+    const drag = sheetDragRef.current;
     if (!drag) return;
+    const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
-    if (Math.abs(dy) < SHEET_DRAG_THRESHOLD_PX) return;
+    // A mostly horizontal gesture is not a resize, and must not close the sheet either.
+    if (Math.abs(dy) < SHEET_DRAG_THRESHOLD_PX || Math.abs(dy) <= Math.abs(dx)) return;
     drag.dragged = true;
     if (dy < 0) setSheetFull(true);
     else if (sheetFull) setSheetFull(false);
     else onClose();
   };
+  const clearSheetDrag = () => {
+    sheetDragRef.current = null;
+  };
   const onGrabberClick = () => {
-    const dragged = grabberDragRef.current?.dragged ?? false;
-    grabberDragRef.current = null;
+    const dragged = sheetDragRef.current?.dragged ?? false;
+    sheetDragRef.current = null;
     if (!dragged) setSheetFull((full) => !full);
+  };
+  // Below md only: from md the header is not a sheet handle, and a mouse drag there must not close the panel.
+  const onHeaderPointerDown = (event: PointerEvent<HTMLElement>) => {
+    if (event.button !== 0 || !window.matchMedia(SHEET_VIEWPORT_QUERY).matches) return;
+    const control = event.target instanceof Element ? event.target.closest(SHEET_DRAG_IGNORE_SELECTOR) : null;
+    if (control && event.currentTarget.contains(control)) return;
+    startSheetDrag(event);
+  };
+  const onHeaderPointerUp = (event: PointerEvent<HTMLElement>) => {
+    endSheetDrag(event);
+    sheetDragRef.current = null;
   };
 
   useEffect(() => {
@@ -226,19 +246,24 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
             type="button"
             aria-label="Resize panel"
             aria-expanded={sheetFull}
-            onPointerDown={onGrabberPointerDown}
-            onPointerUp={onGrabberPointerUp}
-            onPointerCancel={() => (grabberDragRef.current = null)}
-            onKeyDown={() => (grabberDragRef.current = null)}
+            onPointerDown={startSheetDrag}
+            onPointerUp={endSheetDrag}
+            onPointerCancel={clearSheetDrag}
+            onKeyDown={clearSheetDrag}
             onClick={onGrabberClick}
             className={cn("hidden h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center text-[var(--color-text-muted)] before:h-1 before:w-9 before:rounded-full before:bg-current before:opacity-40 before:content-[''] max-md:flex")}
           />
         )}
         <header
+          onPointerDown={isSheet ? onHeaderPointerDown : undefined}
+          onPointerUp={isSheet ? onHeaderPointerUp : undefined}
+          onPointerCancel={isSheet ? clearSheetDrag : undefined}
           style={overlayHeader ? overlayAccentStyle : accentStyle}
           className={cn(
             "flex shrink-0 items-center gap-2 px-panel-x pb-2 pt-4",
             compactSheetHeader && "max-md:py-1.5",
+            // Stops the browser from taking the vertical gesture for a scroll, which would cancel the drag.
+            isSheet && "max-md:touch-none",
             titleInSearch && "md:justify-end",
             // A peeking mobile sheet sits below the search field, so only taller panels need to clear it.
             titleInSearch &&
