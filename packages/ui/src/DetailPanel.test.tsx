@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DetailPanel } from "./DetailPanel";
 import { PanelBleed } from "./PanelBleed";
 import { PanelStack } from "./PanelStack";
@@ -53,8 +53,8 @@ describe("DetailPanel", () => {
     it("still closes on a downward drag from peek", () => {
       const { onClose } = setup({ titleInSearch: true });
       const grabber = screen.getByRole("button", { name: "Resize panel" });
-      fireEvent.pointerDown(grabber, { clientY: 200 });
-      fireEvent.pointerUp(grabber, { clientY: 300 });
+      fireEvent.pointerDown(grabber, { clientY: 200, isPrimary: true });
+      fireEvent.pointerUp(grabber, { clientY: 300, isPrimary: true });
       expect(onClose).toHaveBeenCalledTimes(1);
     });
   });
@@ -184,33 +184,41 @@ describe("DetailPanel", () => {
 
     it("rises to full on an upward drag", () => {
       setup();
-      fireEvent.pointerDown(grabber(), { clientY: 300 });
-      fireEvent.pointerUp(grabber(), { clientY: 200 });
+      fireEvent.pointerDown(grabber(), { clientY: 300, isPrimary: true });
+      fireEvent.pointerUp(grabber(), { clientY: 200, isPrimary: true });
       fireEvent.click(grabber());
       expect(grabber()).toHaveAttribute("aria-expanded", "true");
     });
 
     it("closes on a downward drag from peek", () => {
       const { onClose } = setup();
-      fireEvent.pointerDown(grabber(), { clientY: 200 });
-      fireEvent.pointerUp(grabber(), { clientY: 300 });
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerUp(grabber(), { clientY: 300, isPrimary: true });
       expect(onClose).toHaveBeenCalledTimes(1);
     });
 
     it("returns to peek instead of closing on a downward drag from full", () => {
       const { onClose } = setup();
       fireEvent.click(grabber());
-      fireEvent.pointerDown(grabber(), { clientY: 200 });
-      fireEvent.pointerUp(grabber(), { clientY: 300 });
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerUp(grabber(), { clientY: 300, isPrimary: true });
       expect(onClose).not.toHaveBeenCalled();
       expect(grabber()).toHaveAttribute("aria-expanded", "false");
     });
 
     it("ignores short drags", () => {
       const { onClose } = setup();
-      fireEvent.pointerDown(grabber(), { clientY: 200 });
-      fireEvent.pointerUp(grabber(), { clientY: 210 });
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerUp(grabber(), { clientY: 210, isPrimary: true });
       expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("ignores horizontal drags", () => {
+      const { onClose } = setup();
+      fireEvent.pointerDown(grabber(), { clientX: 100, clientY: 200, isPrimary: true });
+      fireEvent.pointerUp(grabber(), { clientX: 200, clientY: 240, isPrimary: true });
+      expect(onClose).not.toHaveBeenCalled();
+      expect(grabber()).toHaveAttribute("aria-expanded", "false");
     });
 
     it("takes the header accent so the sheet reads as one band", () => {
@@ -231,6 +239,141 @@ describe("DetailPanel", () => {
     it("is absent when sheet is off or the panel is expanded", () => {
       setup({ sheet: false });
       expect(screen.queryByRole("button", { name: "Resize panel" })).not.toBeInTheDocument();
+    });
+  });
+
+  describe("sheet header drag", () => {
+    let sheetViewport = true;
+    beforeEach(() => {
+      sheetViewport = true;
+      vi.stubGlobal("matchMedia", () => ({ matches: sheetViewport }));
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    const grabber = () => screen.getByRole("button", { name: "Resize panel" });
+    const header = () => screen.getByRole("heading", { name: "Rock" }).closest("header")!;
+    const close = () => screen.getByRole("button", { name: "Close" });
+    const drag = (from: Element, dy: number, dx = 0) => {
+      fireEvent.pointerDown(from, { clientX: 100, clientY: 300, isPrimary: true });
+      fireEvent.pointerUp(from, { clientX: 100 + dx, clientY: 300 + dy, isPrimary: true });
+    };
+
+    it("rises to full on an upward drag from the header", () => {
+      setup();
+      drag(header(), -100);
+      expect(grabber()).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("closes on a downward drag from the title", () => {
+      const { onClose } = setup();
+      fireEvent.pointerDown(screen.getByRole("heading", { name: "Rock" }), { clientX: 100, clientY: 300, isPrimary: true });
+      fireEvent.pointerUp(header(), { clientX: 100, clientY: 400, isPrimary: true });
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("returns to peek instead of closing on a downward drag from full", () => {
+      const { onClose } = setup();
+      fireEvent.click(grabber());
+      drag(header(), 100);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(grabber()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("does not start a drag on Close", () => {
+      setup();
+      drag(close(), -100);
+      expect(grabber()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("does not start a drag on header actions or links", () => {
+      setup({ headerActions: <button type="button">Act</button>, headerStart: <a href="/back">Back</a> });
+      drag(screen.getByRole("button", { name: "Act" }), -100);
+      expect(grabber()).toHaveAttribute("aria-expanded", "false");
+      drag(screen.getByRole("link", { name: "Back" }), -100);
+      expect(grabber()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("keeps taps on Close as clicks", () => {
+      const { onClose } = setup();
+      drag(close(), 0);
+      fireEvent.click(close());
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(grabber()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("does nothing on a tap on the header", () => {
+      const { onClose } = setup();
+      drag(header(), 0);
+      fireEvent.click(header());
+      expect(onClose).not.toHaveBeenCalled();
+      expect(grabber()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("ignores short drags on the header", () => {
+      const { onClose } = setup();
+      drag(header(), 20);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(grabber()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("ignores horizontal drags on the header", () => {
+      const { onClose } = setup();
+      drag(header(), 40, 100);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(grabber()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("does not drag the header above md", () => {
+      sheetViewport = false;
+      const { onClose } = setup();
+      drag(header(), -100);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(grabber()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("is off when the panel is not a sheet", () => {
+      const { onClose } = setup({ sheet: false });
+      drag(header(), 100);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(header()).not.toHaveClass("max-md:touch-none");
+    });
+
+    it("ignores a secondary touch pointer on the header", () => {
+      const { onClose } = setup();
+      fireEvent.pointerDown(header(), { clientY: 300, isPrimary: false });
+      fireEvent.pointerUp(header(), { clientY: 100, isPrimary: false });
+      expect(onClose).not.toHaveBeenCalled();
+      expect(grabber()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("does not reuse the origin of a finished header drag", () => {
+      setup();
+      drag(header(), -100);
+      fireEvent.pointerDown(screen.getByText("body"), { clientX: 100, clientY: 400, isPrimary: true });
+      fireEvent.pointerUp(header(), { clientX: 100, clientY: 500, isPrimary: true });
+      expect(grabber()).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("ignores a pointerup from another pointer", () => {
+      const { onClose } = setup();
+      fireEvent.pointerDown(header(), { clientY: 300, isPrimary: true, pointerId: 1 });
+      fireEvent.pointerUp(header(), { clientY: 100, isPrimary: true, pointerId: 2 });
+      expect(onClose).not.toHaveBeenCalled();
+      expect(grabber()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("does not reuse an abandoned grabber press for a later header tap", () => {
+      const { onClose } = setup();
+      fireEvent.pointerDown(grabber(), { clientY: 300, isPrimary: true });
+      fireEvent.pointerDown(close(), { clientY: 500, isPrimary: true });
+      fireEvent.pointerUp(close(), { clientY: 100, isPrimary: true });
+      expect(onClose).not.toHaveBeenCalled();
+      expect(grabber()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("stops the browser from panning the header while it drags the sheet", () => {
+      setup();
+      expect(header()).toHaveClass("max-md:touch-none");
     });
   });
 
