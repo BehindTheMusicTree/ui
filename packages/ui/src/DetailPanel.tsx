@@ -68,6 +68,7 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   closeOnEscape?: boolean;
   children: ReactNode;
   className?: string;
+  /** Below `md` a bottom sheet's header has compact vertical padding applied by a media rule: override it with `max-md:` classes. */
   headerClassName?: string;
   bodyClassName?: string;
 }
@@ -230,7 +231,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
             onPointerCancel={() => (grabberDragRef.current = null)}
             onKeyDown={() => (grabberDragRef.current = null)}
             onClick={onGrabberClick}
-            className={cn("hidden h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center text-[var(--color-text-muted)] before:h-1 before:w-9 before:rounded-full before:bg-current before:opacity-40 before:content-[''] max-md:flex")}
+            className={cn("relative hidden h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center text-[var(--color-text-muted)] before:h-1 before:w-9 before:rounded-full before:bg-current before:opacity-40 before:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 after:content-[''] max-md:flex")}
           />
         )}
         <header
