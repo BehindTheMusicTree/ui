@@ -53,8 +53,8 @@ describe("DetailPanel", () => {
     it("still closes on a downward drag from peek", () => {
       const { onClose } = setup({ titleInSearch: true });
       const grabber = screen.getByRole("button", { name: "Resize panel" });
-      fireEvent.pointerDown(grabber, { clientY: 200 });
-      fireEvent.pointerUp(grabber, { clientY: 300 });
+      fireEvent.pointerDown(grabber, { clientY: 200, isPrimary: true });
+      fireEvent.pointerUp(grabber, { clientY: 300, isPrimary: true });
       expect(onClose).toHaveBeenCalledTimes(1);
     });
   });
@@ -184,39 +184,39 @@ describe("DetailPanel", () => {
 
     it("rises to full on an upward drag", () => {
       setup();
-      fireEvent.pointerDown(grabber(), { clientY: 300 });
-      fireEvent.pointerUp(grabber(), { clientY: 200 });
+      fireEvent.pointerDown(grabber(), { clientY: 300, isPrimary: true });
+      fireEvent.pointerUp(grabber(), { clientY: 200, isPrimary: true });
       fireEvent.click(grabber());
       expect(grabber()).toHaveAttribute("aria-expanded", "true");
     });
 
     it("closes on a downward drag from peek", () => {
       const { onClose } = setup();
-      fireEvent.pointerDown(grabber(), { clientY: 200 });
-      fireEvent.pointerUp(grabber(), { clientY: 300 });
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerUp(grabber(), { clientY: 300, isPrimary: true });
       expect(onClose).toHaveBeenCalledTimes(1);
     });
 
     it("returns to peek instead of closing on a downward drag from full", () => {
       const { onClose } = setup();
       fireEvent.click(grabber());
-      fireEvent.pointerDown(grabber(), { clientY: 200 });
-      fireEvent.pointerUp(grabber(), { clientY: 300 });
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerUp(grabber(), { clientY: 300, isPrimary: true });
       expect(onClose).not.toHaveBeenCalled();
       expect(grabber()).toHaveAttribute("aria-expanded", "false");
     });
 
     it("ignores short drags", () => {
       const { onClose } = setup();
-      fireEvent.pointerDown(grabber(), { clientY: 200 });
-      fireEvent.pointerUp(grabber(), { clientY: 210 });
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerUp(grabber(), { clientY: 210, isPrimary: true });
       expect(onClose).not.toHaveBeenCalled();
     });
 
     it("ignores horizontal drags", () => {
       const { onClose } = setup();
-      fireEvent.pointerDown(grabber(), { clientX: 100, clientY: 200 });
-      fireEvent.pointerUp(grabber(), { clientX: 200, clientY: 240 });
+      fireEvent.pointerDown(grabber(), { clientX: 100, clientY: 200, isPrimary: true });
+      fireEvent.pointerUp(grabber(), { clientX: 200, clientY: 240, isPrimary: true });
       expect(onClose).not.toHaveBeenCalled();
       expect(grabber()).toHaveAttribute("aria-expanded", "false");
     });
@@ -331,11 +331,19 @@ describe("DetailPanel", () => {
       expect(grabber()).toHaveAttribute("aria-expanded", "false");
     });
 
+    it("ignores a pointerup from another pointer", () => {
+      const { onClose } = setup();
+      fireEvent.pointerDown(header(), { clientY: 300, isPrimary: true, pointerId: 1 });
+      fireEvent.pointerUp(header(), { clientY: 100, isPrimary: true, pointerId: 2 });
+      expect(onClose).not.toHaveBeenCalled();
+      expect(grabber()).toHaveAttribute("aria-expanded", "false");
+    });
+
     it("does not reuse an abandoned grabber press for a later header tap", () => {
       const { onClose } = setup();
-      fireEvent.pointerDown(grabber(), { clientY: 300 });
-      fireEvent.pointerDown(close(), { clientY: 500 });
-      fireEvent.pointerUp(close(), { clientY: 100 });
+      fireEvent.pointerDown(grabber(), { clientY: 300, isPrimary: true });
+      fireEvent.pointerDown(close(), { clientY: 500, isPrimary: true });
+      fireEvent.pointerUp(close(), { clientY: 100, isPrimary: true });
       expect(onClose).not.toHaveBeenCalled();
       expect(grabber()).toHaveAttribute("aria-expanded", "false");
     });

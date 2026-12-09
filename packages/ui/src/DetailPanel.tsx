@@ -128,6 +128,10 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   // The grabber and the sheet header share one drag: a vertical gesture resizes the sheet, a tap leaves it alone.
   const sheetDragRef = useRef<{ pointerId: number; startX: number; startY: number; dragged: boolean } | null>(null);
   const startSheetDrag = (event: PointerEvent<HTMLElement>) => {
+    // Any press drops an origin left by an earlier one, so its pointerup cannot resize the sheet.
+    sheetDragRef.current = null;
+    // A secondary finger or a right click must not overwrite the origin of the primary gesture.
+    if (!event.isPrimary || event.button !== 0) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
     sheetDragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, dragged: false };
   };
@@ -153,12 +157,10 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   };
   // Below md only: from md the header is not a sheet handle, and a mouse drag there must not close the panel.
   const onHeaderPointerDown = (event: PointerEvent<HTMLElement>) => {
-    // Drops an origin left by an abandoned grabber press, so it cannot resize the sheet from a later header press.
-    sheetDragRef.current = null;
-    if (!event.isPrimary || event.button !== 0 || !window.matchMedia(SHEET_VIEWPORT_QUERY).matches) return;
     const control = event.target instanceof Element ? event.target.closest(SHEET_DRAG_IGNORE_SELECTOR) : null;
-    if (control && event.currentTarget.contains(control)) return;
-    startSheetDrag(event);
+    const dragsSheet = window.matchMedia(SHEET_VIEWPORT_QUERY).matches && !(control && event.currentTarget.contains(control));
+    if (dragsSheet) startSheetDrag(event);
+    else sheetDragRef.current = null;
   };
   const onHeaderPointerUp = (event: PointerEvent<HTMLElement>) => {
     endSheetDrag(event);
