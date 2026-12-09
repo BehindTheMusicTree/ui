@@ -68,6 +68,7 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   closeOnEscape?: boolean;
   children: ReactNode;
   className?: string;
+  /** Below `md` a bottom sheet's header has compact vertical padding applied by a media rule: override it with `max-md:` classes. */
   headerClassName?: string;
   bodyClassName?: string;
 }
@@ -119,6 +120,8 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
 
   // Peek covers --layout-sheet-peek of the canvas; full rises to the panel's usual top.
   const [sheetFull, setSheetFull] = useState(false);
+  // A fully raised mobile sheet keeps the search-clear top inset, which the compact header padding would override.
+  const compactSheetHeader = isSheet && !(titleInSearch && sheetFull);
   const grabberDragRef = useRef<{ startY: number; dragged: boolean } | null>(null);
   const onGrabberPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -228,13 +231,14 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
             onPointerCancel={() => (grabberDragRef.current = null)}
             onKeyDown={() => (grabberDragRef.current = null)}
             onClick={onGrabberClick}
-            className={cn("hidden h-[var(--layout-touch-target)] w-full shrink-0 cursor-grab touch-none items-center justify-center text-[var(--color-text-muted)] before:h-1 before:w-9 before:rounded-full before:bg-current before:opacity-40 before:content-[''] max-md:flex")}
+            className={cn("hidden h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center text-[var(--color-text-muted)] before:h-1 before:w-9 before:rounded-full before:bg-current before:opacity-40 before:content-[''] max-md:flex")}
           />
         )}
         <header
           style={overlayHeader ? overlayAccentStyle : accentStyle}
           className={cn(
             "flex shrink-0 items-center gap-2 px-panel-x pb-2 pt-4",
+            compactSheetHeader && "max-md:py-1.5",
             titleInSearch && "md:justify-end",
             // A peeking mobile sheet sits below the search field, so only taller panels need to clear it.
             titleInSearch &&
