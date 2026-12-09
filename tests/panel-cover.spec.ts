@@ -37,6 +37,15 @@ test("mobile grabber and overlaid header controls remain clickable", async ({ pa
   await expect(page.getByText("Panel closed")).toBeVisible();
 });
 
+test("mobile grabber paints with the header accent", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?panelCover&accent");
+  const grabber = page.getByRole("button", { name: "Resize panel" });
+  const headerBg = await page.locator("header").first().evaluate(el => getComputedStyle(el).backgroundColor);
+  await expect(grabber).toHaveCSS("background-color", headerBg);
+  expect(headerBg).not.toBe("rgba(0, 0, 0, 0)");
+});
+
 test("mobile header Close button closes the panel", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?panelCover");
