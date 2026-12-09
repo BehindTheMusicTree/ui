@@ -126,14 +126,14 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   // A fully raised mobile sheet keeps the search-clear top inset, which the compact header padding would override.
   const compactSheetHeader = isSheet && !(titleInSearch && sheetFull);
   // The grabber and the sheet header share one drag: a vertical gesture resizes the sheet, a tap leaves it alone.
-  const sheetDragRef = useRef<{ startX: number; startY: number; dragged: boolean } | null>(null);
+  const sheetDragRef = useRef<{ pointerId: number; startX: number; startY: number; dragged: boolean } | null>(null);
   const startSheetDrag = (event: PointerEvent<HTMLElement>) => {
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    sheetDragRef.current = { startX: event.clientX, startY: event.clientY, dragged: false };
+    sheetDragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, dragged: false };
   };
   const endSheetDrag = (event: PointerEvent<HTMLElement>) => {
     const drag = sheetDragRef.current;
-    if (!drag) return;
+    if (!drag || drag.pointerId !== event.pointerId) return;
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
     // A mostly horizontal gesture is not a resize, and must not close the sheet either.
@@ -153,7 +153,9 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   };
   // Below md only: from md the header is not a sheet handle, and a mouse drag there must not close the panel.
   const onHeaderPointerDown = (event: PointerEvent<HTMLElement>) => {
-    if (event.button !== 0 || !window.matchMedia(SHEET_VIEWPORT_QUERY).matches) return;
+    // Drops an origin left by an abandoned grabber press, so it cannot resize the sheet from a later header press.
+    sheetDragRef.current = null;
+    if (!event.isPrimary || event.button !== 0 || !window.matchMedia(SHEET_VIEWPORT_QUERY).matches) return;
     const control = event.target instanceof Element ? event.target.closest(SHEET_DRAG_IGNORE_SELECTOR) : null;
     if (control && event.currentTarget.contains(control)) return;
     startSheetDrag(event);

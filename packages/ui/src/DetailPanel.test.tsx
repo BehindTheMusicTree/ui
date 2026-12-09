@@ -239,8 +239,8 @@ describe("DetailPanel", () => {
     const header = () => screen.getByRole("heading", { name: "Rock" }).closest("header")!;
     const close = () => screen.getByRole("button", { name: "Close" });
     const drag = (from: Element, dy: number, dx = 0) => {
-      fireEvent.pointerDown(from, { clientX: 100, clientY: 300 });
-      fireEvent.pointerUp(from, { clientX: 100 + dx, clientY: 300 + dy });
+      fireEvent.pointerDown(from, { clientX: 100, clientY: 300, isPrimary: true });
+      fireEvent.pointerUp(from, { clientX: 100 + dx, clientY: 300 + dy, isPrimary: true });
     };
 
     it("rises to full on an upward drag from the header", () => {
@@ -251,8 +251,8 @@ describe("DetailPanel", () => {
 
     it("closes on a downward drag from the title", () => {
       const { onClose } = setup();
-      fireEvent.pointerDown(screen.getByRole("heading", { name: "Rock" }), { clientX: 100, clientY: 300 });
-      fireEvent.pointerUp(header(), { clientX: 100, clientY: 400 });
+      fireEvent.pointerDown(screen.getByRole("heading", { name: "Rock" }), { clientX: 100, clientY: 300, isPrimary: true });
+      fireEvent.pointerUp(header(), { clientX: 100, clientY: 400, isPrimary: true });
       expect(onClose).toHaveBeenCalledTimes(1);
     });
 
@@ -321,6 +321,23 @@ describe("DetailPanel", () => {
       drag(header(), 100);
       expect(onClose).not.toHaveBeenCalled();
       expect(header()).not.toHaveClass("max-md:touch-none");
+    });
+
+    it("ignores a secondary touch pointer on the header", () => {
+      const { onClose } = setup();
+      fireEvent.pointerDown(header(), { clientY: 300, isPrimary: false });
+      fireEvent.pointerUp(header(), { clientY: 100, isPrimary: false });
+      expect(onClose).not.toHaveBeenCalled();
+      expect(grabber()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("does not reuse an abandoned grabber press for a later header tap", () => {
+      const { onClose } = setup();
+      fireEvent.pointerDown(grabber(), { clientY: 300 });
+      fireEvent.pointerDown(close(), { clientY: 500 });
+      fireEvent.pointerUp(close(), { clientY: 100 });
+      expect(onClose).not.toHaveBeenCalled();
+      expect(grabber()).toHaveAttribute("aria-expanded", "false");
     });
 
     it("stops the browser from panning the header while it drags the sheet", () => {
