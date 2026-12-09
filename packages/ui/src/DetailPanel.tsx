@@ -245,6 +245,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
           className,
         )}
       >
+        {/* Shares the header's accent so a mobile sheet with a header band reads as one surface. */}
         {isSheet && (
           <button
             type="button"
@@ -255,7 +256,8 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
             onPointerCancel={clearSheetDrag}
             onKeyDown={clearSheetDrag}
             onClick={onGrabberClick}
-            className={cn("hidden h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center text-[var(--color-text-muted)] before:h-1 before:w-9 before:rounded-full before:bg-current before:opacity-40 before:content-[''] max-md:flex")}
+            style={overlayHeader ? overlayAccentStyle : accentStyle}
+            className={cn("hidden h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center text-[var(--color-text-muted)] before:h-1 before:w-9 before:rounded-full before:bg-current before:opacity-40 before:content-[''] max-md:flex", overlayHeader && "max-md:bg-[var(--panel-header-bg)] max-md:text-[var(--panel-header-fg)]")}
           />
         )}
         <header

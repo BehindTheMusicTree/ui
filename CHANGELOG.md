@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.28.2](https://github.com/BehindTheMusicTree/ui/compare/v0.28.1...v0.28.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **detail-panel:** paint the mobile grabber with the header accent ([#93](https://github.com/BehindTheMusicTree/ui/issues/93)) ([00ac064](https://github.com/BehindTheMusicTree/ui/commit/00ac0648b1daa5f101e23b1acc8e37c17326ccc0))
+
 ## [0.28.1](https://github.com/BehindTheMusicTree/ui/compare/v0.28.0...v0.28.1) (2026-12-09)
 
 

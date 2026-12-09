@@ -12,6 +12,7 @@ export function PanelCoverDemo() {
       {closed ? <p>Panel closed</p> : (
         <DetailPanel title="Cover demo" titleInSearch onClose={() => setClosed(true)}
           expanded={expanded} onExpandedChange={setExpanded}
+          headerAccent={params.has("accent") ? { background: "#6b7280", color: "#ffffff" } : undefined}
           headerActions={<button onClick={() => setExpanded(!expanded)}>Toggle width</button>}
           aside={<p>Family column</p>}
           cover={params.has("noCover") ? undefined : (

@@ -221,6 +221,21 @@ describe("DetailPanel", () => {
       expect(grabber()).toHaveAttribute("aria-expanded", "false");
     });
 
+    it("takes the header accent so the sheet reads as one band", () => {
+      setup({ headerAccent: { background: "rgb(255, 0, 0)", color: "rgb(255, 255, 255)" } });
+      expect(grabber()).toHaveStyle({ backgroundColor: "rgb(255, 0, 0)", color: "rgb(255, 255, 255)" });
+    });
+
+    it("takes the overlaid header accent through the same variables below md", () => {
+      setup({
+        titleInSearch: true,
+        cover: <img src="/cover.jpg" alt="Rock cover" />,
+        headerAccent: { background: "rgb(255, 0, 0)", color: "rgb(255, 255, 255)" },
+      });
+      expect(grabber()).toHaveStyle("--panel-header-bg: rgb(255, 0, 0); --panel-header-fg: rgb(255, 255, 255)");
+      expect(grabber()).toHaveClass("max-md:bg-[var(--panel-header-bg)]");
+    });
+
     it("is absent when sheet is off or the panel is expanded", () => {
       setup({ sheet: false });
       expect(screen.queryByRole("button", { name: "Resize panel" })).not.toBeInTheDocument();
