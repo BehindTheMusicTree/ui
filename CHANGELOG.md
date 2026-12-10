@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.29.0](https://github.com/BehindTheMusicTree/ui/compare/v0.28.4...v0.29.0) (2026-12-10)
+
+
+### Features
+
+* **ui:** register prose text role for tailwind-merge ([#99](https://github.com/BehindTheMusicTree/ui/issues/99)) ([a1a0b29](https://github.com/BehindTheMusicTree/ui/commit/a1a0b29cad16aa6d3b92ba819558d0dfcb1c3217))
+
 ## [0.28.4](https://github.com/BehindTheMusicTree/ui/compare/v0.28.3...v0.28.4) (2026-12-10)
 
 
