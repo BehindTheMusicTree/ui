@@ -292,7 +292,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
           <IconButton
             aria-label="Close"
             onClick={onClose}
-            className={cn("max-md:translate-x-1", titleInSearch && "md:hidden")}
+            className={cn(isSheet && "max-md:translate-x-1", titleInSearch && "md:hidden")}
             style={accentStyle && { color: "inherit" }}
           >
             <X aria-hidden="true" className="h-4 w-4" />
