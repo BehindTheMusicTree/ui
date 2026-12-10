@@ -268,7 +268,9 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
           style={overlayHeader ? overlayAccentStyle : accentStyle}
           className={cn(
             "flex shrink-0 items-center gap-2 px-panel-x pb-2 pt-4",
-            compactSheetHeader && "max-md:py-1.5",
+            compactSheetHeader && "max-md:py-1",
+            // Overlaps the grabber by a pixel: two same-colored boxes meeting at a fractional offset can leave a light seam.
+            isSheet && "max-md:-mt-px",
             // Stops the browser from taking the vertical gesture for a scroll, which would cancel the drag.
             isSheet && "max-md:touch-none",
             titleInSearch && "md:justify-end",
@@ -290,7 +292,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
           <IconButton
             aria-label="Close"
             onClick={onClose}
-            className={titleInSearch ? "md:hidden" : undefined}
+            className={cn(isSheet && "max-md:translate-x-1", titleInSearch && "md:hidden")}
             style={accentStyle && { color: "inherit" }}
           >
             <X aria-hidden="true" className="h-4 w-4" />
