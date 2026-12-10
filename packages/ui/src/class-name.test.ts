@@ -4,6 +4,7 @@ import { cn } from "./class-name";
 describe("cn", () => {
   it("lets a later type role replace an earlier one", () => {
     expect(cn("text-body", "text-title")).toBe("text-title");
+    expect(cn("text-body", "text-prose")).toBe("text-prose");
   });
 
   it("keeps a type role next to a text color", () => {

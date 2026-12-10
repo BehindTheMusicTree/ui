@@ -4,7 +4,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      text: ["title", "heading", "body", "caption", "input", "search"],
+      text: ["title", "heading", "body", "caption", "prose", "input", "search"],
       spacing: ["panel-x", "panel-gap"],
     },
   },
