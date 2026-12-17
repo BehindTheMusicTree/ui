@@ -1,11 +1,14 @@
 "use client";
 
 import {
+  ComponentPropsWithoutRef,
+  createContext,
   CSSProperties,
   forwardRef,
   HTMLAttributes,
   PointerEvent,
   ReactNode,
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -33,6 +36,28 @@ export function isEscapeOwnedElsewhere(event: KeyboardEvent): boolean {
   }
   return document.querySelector('dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"]') !== null;
 }
+
+const DetailPanelSearchContext = createContext(false);
+
+/**
+ * Opt-in host layout for a panel whose search field floats above it. Mark the search row with `data-panel-search`:
+ * while a mobile sheet is full, the layout hides that row (`visibility: hidden`), so it cannot be clicked or focused.
+ * Its single div forwards props and ref; the panel reads the layout from context and keeps no extra DOM.
+ */
+export const DetailPanelSearchLayout = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<"div">>(function DetailPanelSearchLayout(
+  { className, ...rest },
+  ref,
+) {
+  return (
+    <DetailPanelSearchContext.Provider value>
+      <div
+        ref={ref}
+        className={cn("max-md:[&:has([data-sheet-full=true])_[data-panel-search]]:invisible", className)}
+        {...rest}
+      />
+    </DetailPanelSearchContext.Provider>
+  );
+});
 
 export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   title: ReactNode;
@@ -123,8 +148,10 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
 
   // Peek covers --layout-sheet-peek of the canvas; full rises to the panel's usual top.
   const [sheetFull, setSheetFull] = useState(false);
-  // A fully raised mobile sheet keeps the search-clear top inset, which the compact header padding would override.
-  const compactSheetHeader = isSheet && !(titleInSearch && sheetFull);
+  const inSearchLayout = useContext(DetailPanelSearchContext);
+  const fullSheet = isSheet && sheetFull && !collapsed;
+  // Inside the search layout a full sheet covers the search row, so it needs no search clearance below md.
+  const compactSheetHeader = isSheet && (inSearchLayout && fullSheet || !titleInSearch || !sheetFull);
   // The grabber and the sheet header share one drag: a vertical gesture resizes the sheet, a tap leaves it alone.
   const sheetDragRef = useRef<{ pointerId: number; startX: number; startY: number; dragged: boolean } | null>(null);
   const startSheetDrag = (event: PointerEvent<HTMLElement>) => {
@@ -213,6 +240,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
       data-collapsed={collapsed}
       data-expanded={expanded}
       data-sheet={isSheet}
+      data-sheet-full={fullSheet}
       className={cn(
         "absolute bottom-0 top-0 z-10 w-[var(--layout-detail-panel-w)] transition-transform duration-200 ease-out motion-reduce:transition-none",
         isLeft ? "left-0" : "right-[var(--layout-panel-edge)]",
@@ -275,10 +303,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
             isSheet && "max-md:touch-none",
             titleInSearch && "md:justify-end",
             // A peeking mobile sheet sits below the search field, so only taller panels need to clear it.
-            titleInSearch &&
-              (isSheet && !sheetFull
-                ? "md:pt-search-clear"
-                : "pt-search-clear"),
+            titleInSearch && (compactSheetHeader ? "md:pt-search-clear" : "pt-search-clear"),
             overlayHeader && "md:pointer-events-none md:absolute md:inset-x-0 md:top-0 md:z-20 md:[&>*]:pointer-events-auto",
             overlayHeader && "max-md:bg-[var(--panel-header-bg)] max-md:text-[var(--panel-header-fg)]",
             headerClassName,
