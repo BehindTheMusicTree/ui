@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.30.1](https://github.com/BehindTheMusicTree/ui/compare/v0.30.0...v0.30.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **ui:** preserve the React client boundary in published bundles ([#104](https://github.com/BehindTheMusicTree/ui/issues/104)) ([1881b67](https://github.com/BehindTheMusicTree/ui/commit/1881b67db47b1b35715569c45a35217c1e35df9e))
+
 ## [0.30.0](https://github.com/BehindTheMusicTree/ui/compare/v0.29.0...v0.30.0) (2026-12-18)
 
 
