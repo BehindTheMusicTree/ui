@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DetailPanel } from "./DetailPanel";
+import { DetailPanel, DetailPanelSearchLayout } from "./DetailPanel";
 import { PanelBleed } from "./PanelBleed";
 import { PanelStack } from "./PanelStack";
 
@@ -56,6 +56,83 @@ describe("DetailPanel", () => {
       fireEvent.pointerDown(grabber, { clientY: 200, isPrimary: true });
       fireEvent.pointerUp(grabber, { clientY: 300, isPrimary: true });
       expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("search covered by a full sheet", () => {
+    const panel = (props: Partial<React.ComponentProps<typeof DetailPanel>> = {}) => (
+      <DetailPanel title="Rock" onClose={vi.fn()} titleInSearch {...props}>
+        <p>body</p>
+      </DetailPanel>
+    );
+    // `wrapped` renders the panel inside the opt-in layout, as Map and Tree hosts do.
+    const tree = (wrapped: boolean, props: Partial<React.ComponentProps<typeof DetailPanel>> = {}) =>
+      wrapped ? <DetailPanelSearchLayout><div data-panel-search="" />{panel(props)}</DetailPanelSearchLayout> : panel(props);
+    const rise = () => {
+      const grabber = screen.getByRole("button", { name: "Resize panel" });
+      fireEvent.pointerDown(grabber, { clientY: 300, isPrimary: true });
+      fireEvent.pointerUp(grabber, { clientY: 200, isPrimary: true });
+    };
+    const root = () => document.querySelector("[data-detail-panel]") as HTMLElement;
+    const header = () => screen.getByRole("heading", { name: "Rock" }).closest("header") as HTMLElement;
+
+    it("forwards its ref and props to its single div", () => {
+      const ref = createRef<HTMLDivElement>();
+      render(<DetailPanelSearchLayout ref={ref} className="layout-test" data-testid="layout">{panel()}</DetailPanelSearchLayout>);
+      expect(ref.current).toBe(screen.getByTestId("layout"));
+      expect(screen.getByTestId("layout")).toHaveClass("layout-test");
+      expect(screen.getByTestId("layout")).toContainElement(root());
+    });
+
+    it("exposes the full state on the panel root only after the sheet rises", () => {
+      render(tree(true));
+      expect(root()).toHaveAttribute("data-sheet-full", "false");
+      rise();
+      expect(root()).toHaveAttribute("data-sheet-full", "true");
+    });
+
+    it("drops the search clearance below md on a full sheet inside the layout", () => {
+      render(tree(true));
+      rise();
+      expect(header()).toHaveClass("max-md:py-1");
+      expect(header()).toHaveClass("md:pt-search-clear");
+      expect(header()).not.toHaveClass("pt-search-clear");
+    });
+
+    it("keeps the peek header spacing inside the layout", () => {
+      render(tree(true));
+      expect(header()).toHaveClass("max-md:py-1");
+      expect(header()).toHaveClass("md:pt-search-clear");
+      expect(header()).not.toHaveClass("pt-search-clear");
+    });
+
+    it("keeps the full clearance for a standalone full sheet", () => {
+      render(tree(false));
+      rise();
+      expect(header()).not.toHaveClass("max-md:py-1");
+      expect(header()).toHaveClass("pt-search-clear");
+    });
+
+    it("restores the search clearance once the sheet is collapsed", () => {
+      const { rerender } = render(tree(true));
+      rise();
+      rerender(tree(true, { collapsed: true }));
+      expect(root()).toHaveAttribute("data-sheet-full", "false");
+    });
+
+    it("keeps the clearance for a non-sheet panel inside the layout", () => {
+      render(tree(true, { sheet: false }));
+      expect(root()).toHaveAttribute("data-sheet-full", "false");
+      expect(header()).not.toHaveClass("max-md:py-1");
+      expect(header()).toHaveClass("pt-search-clear");
+    });
+
+    it("keeps the cover header overlay and drops mobile clearance when covered", () => {
+      render(tree(true, { cover: <img src="/cover.jpg" alt="Rock cover" /> }));
+      rise();
+      expect(header()).toHaveClass("md:absolute");
+      expect(header()).toHaveClass("md:pt-search-clear");
+      expect(header()).not.toHaveClass("pt-search-clear");
     });
   });
 
