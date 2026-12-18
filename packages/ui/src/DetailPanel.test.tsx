@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DetailPanel, DetailPanelSearchLayout } from "./DetailPanel";
+import { DetailPanel, DetailPanelSearchLayout, nearestSheetPosition } from "./DetailPanel";
 import { PanelBleed } from "./PanelBleed";
 import { PanelStack } from "./PanelStack";
 
@@ -231,6 +231,129 @@ describe("DetailPanel", () => {
       const { onClose } = setup({ collapsed: true });
       fireEvent.keyDown(document, { key: "Escape" });
       expect(onClose).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("sheetTitleStop", () => {
+    const grabber = () => screen.getByRole("button", { name: "Resize panel" });
+    const shell = () => screen.getByRole("complementary", { name: "Rock" }).parentElement!;
+    const content = () => screen.getByText("body").closest("[data-panel-content]");
+
+    beforeEach(() => {
+      // jsdom has no layout: a 320px peek over a 760px canvas, a 24px grabber and a 48px header (title rest 72px).
+      const canvas = document.createElement("div");
+      Object.defineProperty(canvas, "clientHeight", { value: 760 });
+      Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get: () => canvas });
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+        return this.tagName === "BUTTON" ? 24 : this.tagName === "HEADER" ? 48 : 0;
+      });
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        const height = this.hasAttribute("data-detail-panel") || this.getAttribute("aria-hidden") === "true" ? 320 : 0;
+        return { x: 0, y: 0, width: 0, height, top: 0, left: 0, right: 0, bottom: height, toJSON: () => ({}) } as DOMRect;
+      });
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, "offsetParent");
+      vi.restoreAllMocks();
+    });
+
+    function drag(from: number, to: number) {
+      fireEvent.pointerDown(grabber(), { clientY: from, isPrimary: true });
+      fireEvent.pointerMove(grabber(), { clientY: to, isPrimary: true });
+      fireEvent.pointerUp(grabber(), { clientY: to, isPrimary: true });
+    }
+
+    it("settles at title-only on a downward drag from peek, and keeps the panel open", () => {
+      const { onClose } = setup({ sheetTitleStop: true });
+      drag(200, 500);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(shell()).toHaveAttribute("data-sheet-position", "title");
+      expect(grabber()).toHaveAttribute("aria-expanded", "false");
+      expect(content()).toHaveClass("max-md:hidden");
+    });
+
+    it("settles at full on an upward drag from peek", () => {
+      setup({ sheetTitleStop: true });
+      drag(500, 150);
+      expect(shell()).toHaveAttribute("data-sheet-position", "full");
+      expect(grabber()).toHaveAttribute("aria-expanded", "true");
+      expect(content()).not.toHaveClass("max-md:hidden");
+    });
+
+    it("stays at peek for a short drag", () => {
+      setup({ sheetTitleStop: true });
+      drag(200, 215);
+      expect(shell()).toHaveAttribute("data-sheet-position", "peek");
+    });
+
+    it("keeps the rest when the drag is cancelled", () => {
+      setup({ sheetTitleStop: true });
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerMove(grabber(), { clientY: 500, isPrimary: true });
+      fireEvent.pointerCancel(grabber(), { clientY: 500, isPrimary: true });
+      fireEvent.pointerUp(grabber(), { clientY: 500, isPrimary: true });
+      expect(shell()).toHaveAttribute("data-sheet-position", "peek");
+    });
+
+    it("taps leave title for peek, then toggle peek and full", () => {
+      setup({ sheetTitleStop: true });
+      drag(200, 500);
+      // The click that ends a drag is swallowed; a tap is a press without travel followed by a click.
+      const tap = () => {
+        fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+        fireEvent.pointerUp(grabber(), { clientY: 200, isPrimary: true });
+        fireEvent.click(grabber());
+      };
+      tap();
+      expect(shell()).toHaveAttribute("data-sheet-position", "peek");
+      tap();
+      expect(shell()).toHaveAttribute("data-sheet-position", "full");
+    });
+
+    it("steps between rests with the arrow keys and jumps with Home and End", () => {
+      setup({ sheetTitleStop: true });
+      fireEvent.keyDown(grabber(), { key: "ArrowDown" });
+      expect(shell()).toHaveAttribute("data-sheet-position", "title");
+      fireEvent.keyDown(grabber(), { key: "ArrowDown" });
+      expect(shell()).toHaveAttribute("data-sheet-position", "title");
+      fireEvent.keyDown(grabber(), { key: "ArrowUp" });
+      expect(shell()).toHaveAttribute("data-sheet-position", "peek");
+      fireEvent.keyDown(grabber(), { key: "Home" });
+      expect(shell()).toHaveAttribute("data-sheet-position", "full");
+      fireEvent.keyDown(grabber(), { key: "End" });
+      expect(shell()).toHaveAttribute("data-sheet-position", "title");
+    });
+
+    it("reopens at peek after a close", () => {
+      const onClose = vi.fn();
+      const view = render(
+        <DetailPanel title="Rock" onClose={onClose} sheetTitleStop>
+          <p>body</p>
+        </DetailPanel>,
+      );
+      drag(200, 500);
+      view.rerender(
+        <DetailPanel title="Rock" onClose={onClose} sheetTitleStop collapsed>
+          <p>body</p>
+        </DetailPanel>,
+      );
+      view.rerender(
+        <DetailPanel title="Rock" onClose={onClose} sheetTitleStop>
+          <p>body</p>
+        </DetailPanel>,
+      );
+      expect(shell()).toHaveAttribute("data-sheet-position", "peek");
+    });
+
+    it("picks the nearest rest, a tie going to peek", () => {
+      const heights = { title: 80, peek: 320, full: 760 };
+      expect([130, 200, 400, 540, 700].map((height) => nearestSheetPosition(height, heights))).toEqual([
+        "title",
+        "peek",
+        "peek",
+        "peek",
+        "full",
+      ]);
     });
   });
 

@@ -6,6 +6,7 @@ import {
   CSSProperties,
   forwardRef,
   HTMLAttributes,
+  KeyboardEvent as ReactKeyboardEvent,
   PointerEvent,
   ReactNode,
   useContext,
@@ -35,6 +36,32 @@ export function isEscapeOwnedElsewhere(event: KeyboardEvent): boolean {
     return true;
   }
   return document.querySelector('dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"]') !== null;
+}
+
+type SheetPosition = "title" | "peek" | "full";
+type SheetHeights = Record<SheetPosition, number>;
+type SheetDrag = {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  startHeight: number;
+  dragged: boolean;
+  heights: SheetHeights | null;
+};
+const SHEET_POSITIONS = ["title", "peek", "full"] as const;
+
+/** The rest nearest the released height; on a tie the sheet settles at peek, where it opened. */
+export function nearestSheetPosition(height: number, heights: SheetHeights): SheetPosition {
+  let nearest: SheetPosition = "peek";
+  for (const position of ["title", "full"] as const) {
+    if (Math.abs(height - heights[position]) < Math.abs(height - heights[nearest])) nearest = position;
+  }
+  return nearest;
+}
+
+/** Height under the finger, held between the title-only and full rests. */
+function sheetHeightAt(startHeight: number, startY: number, clientY: number, heights: SheetHeights): number {
+  return Math.min(heights.full, Math.max(heights.title, startHeight + startY - clientY));
 }
 
 const DetailPanelSearchContext = createContext(false);
@@ -92,6 +119,11 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   edgeTab?: Omit<PanelEdgeTabProps, "side" | "className">;
   /** Below `md` the panel becomes a bottom sheet with a drag handle. */
   sheet?: boolean;
+  /**
+   * With `sheet`, below `md` the sheet also rests at title-only height: a drag settles at the nearest of title, peek
+   * and full, and a downward drag never closes it. Without it a downward drag from peek closes the panel.
+   */
+  sheetTitleStop?: boolean;
   /** Escape leaves expanded mode first, then closes. */
   closeOnEscape?: boolean;
   children: ReactNode;
@@ -124,6 +156,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     aside,
     edgeTab,
     sheet = true,
+    sheetTitleStop = false,
     closeOnEscape = true,
     children,
     className,
@@ -147,40 +180,105 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   }, [collapsed]);
 
   // Peek covers --layout-sheet-peek of the canvas; full rises to the panel's usual top.
-  const [sheetFull, setSheetFull] = useState(false);
+  const [sheetPosition, setSheetPosition] = useState<SheetPosition>("peek");
+  // A title-stop sheet that closes reopens at peek; without title stop the position persists as before.
+  if (sheetTitleStop && collapsed && sheetPosition !== "peek") setSheetPosition("peek");
+  const sheetFull = sheetPosition === "full";
   const inSearchLayout = useContext(DetailPanelSearchContext);
   const fullSheet = isSheet && sheetFull && !collapsed;
+  const titleStop = sheetTitleStop && isSheet;
+  const restsAtTitle = titleStop && sheetPosition === "title" && !collapsed;
   // Inside the search layout a full sheet covers the search row, so it needs no search clearance below md.
   const compactSheetHeader = isSheet && (inSearchLayout && fullSheet || !titleInSearch || !sheetFull);
+  // Set while a title-stop drag is under way: the sheet follows the finger and settles on release.
+  const [liveHeight, setLiveHeight] = useState<number | null>(null);
+  const grabberRef = useRef<HTMLButtonElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const peekProbeRef = useRef<HTMLDivElement>(null);
   // The grabber and the sheet header share one drag: a vertical gesture resizes the sheet, a tap leaves it alone.
-  const sheetDragRef = useRef<{ pointerId: number; startX: number; startY: number; dragged: boolean } | null>(null);
+  const sheetDragRef = useRef<SheetDrag | null>(null);
+  // The sheet heights come from CSS, so the rests are measured on the rendered panel.
+  const measureSheetHeights = (): SheetHeights | null => {
+    const shell = panelRef.current?.parentElement;
+    const canvas = shell?.offsetParent;
+    const grabber = grabberRef.current;
+    const header = headerRef.current;
+    const probe = peekProbeRef.current;
+    if (!shell || !(canvas instanceof HTMLElement) || !grabber || !header || !probe) return null;
+    return {
+      title: grabber.offsetHeight + header.offsetHeight + (parseFloat(getComputedStyle(shell).paddingBottom) || 0),
+      peek: probe.getBoundingClientRect().height,
+      full: canvas.clientHeight,
+    };
+  };
   const startSheetDrag = (event: PointerEvent<HTMLElement>) => {
     // Any press drops an origin left by an earlier one, so its pointerup cannot resize the sheet.
     sheetDragRef.current = null;
     // A secondary finger or a right click starts no drag, and cancels one in progress.
     if (!event.isPrimary || event.button !== 0) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    sheetDragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, dragged: false };
+    sheetDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startHeight: panelRef.current?.parentElement?.getBoundingClientRect().height ?? 0,
+      dragged: false,
+      heights: titleStop ? measureSheetHeights() : null,
+    };
+  };
+  const onSheetDragMove = (event: PointerEvent<HTMLElement>) => {
+    const drag = sheetDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId || !drag.heights) return;
+    const dy = event.clientY - drag.startY;
+    if (!drag.dragged) {
+      if (Math.abs(dy) < SHEET_DRAG_THRESHOLD_PX || Math.abs(dy) <= Math.abs(event.clientX - drag.startX)) return;
+      drag.dragged = true;
+    }
+    setLiveHeight(sheetHeightAt(drag.startHeight, drag.startY, event.clientY, drag.heights));
   };
   const endSheetDrag = (event: PointerEvent<HTMLElement>) => {
     const drag = sheetDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
+    if (drag.heights) {
+      setLiveHeight(null);
+      if (drag.dragged) {
+        setSheetPosition(nearestSheetPosition(sheetHeightAt(drag.startHeight, drag.startY, event.clientY, drag.heights), drag.heights));
+      }
+      return;
+    }
+    // A title-stop sheet never closes on drag: without measured rests the drag does nothing.
+    if (titleStop) return;
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
     // A mostly horizontal gesture is not a resize, and must not close the sheet either.
     if (Math.abs(dy) < SHEET_DRAG_THRESHOLD_PX || Math.abs(dy) <= Math.abs(dx)) return;
     drag.dragged = true;
-    if (dy < 0) setSheetFull(true);
-    else if (sheetFull) setSheetFull(false);
+    if (dy < 0) setSheetPosition("full");
+    else if (sheetFull) setSheetPosition("peek");
     else onClose();
   };
   const clearSheetDrag = () => {
     sheetDragRef.current = null;
+    setLiveHeight(null);
   };
   const onGrabberClick = () => {
     const dragged = sheetDragRef.current?.dragged ?? false;
     sheetDragRef.current = null;
-    if (!dragged) setSheetFull((full) => !full);
+    if (!dragged) setSheetPosition((position) => (position === "peek" ? "full" : "peek"));
+  };
+  // Keyboard equivalents of the title-stop drag: arrows step between rests, Home rises to full, End drops to title.
+  const onGrabberKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    clearSheetDrag();
+    if (!titleStop) return;
+    const index = SHEET_POSITIONS.indexOf(sheetPosition);
+    let next: SheetPosition | null = null;
+    if (event.key === "ArrowUp") next = SHEET_POSITIONS[Math.min(index + 1, SHEET_POSITIONS.length - 1)];
+    else if (event.key === "ArrowDown") next = SHEET_POSITIONS[Math.max(index - 1, 0)];
+    else if (event.key === "Home") next = "full";
+    else if (event.key === "End") next = "title";
+    if (!next) return;
+    event.preventDefault();
+    setSheetPosition(next);
   };
   // A finished header drag must not leave its origin for a later pointerup, such as one from a press in the body.
   const onHeaderPointerUp = (event: PointerEvent<HTMLElement>) => {
@@ -241,6 +339,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
       data-expanded={expanded}
       data-sheet={isSheet}
       data-sheet-full={fullSheet}
+      data-sheet-position={titleStop ? sheetPosition : undefined}
       className={cn(
         "absolute bottom-0 top-0 z-10 w-[var(--layout-detail-panel-w)] transition-transform duration-200 ease-out motion-reduce:transition-none",
         isLeft ? "left-0" : "right-[var(--layout-panel-edge)]",
@@ -248,16 +347,20 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
         expanded && (isLeft ? "right-[var(--layout-center-right)]" : "left-[var(--layout-center-left)]"),
         isSheet &&
           "max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:w-auto max-md:pb-[env(safe-area-inset-bottom,0px)]",
+        titleStop && liveHeight == null && "max-md:transition-[height,transform] max-md:duration-200 max-md:ease-out motion-reduce:max-md:transition-none",
         isSheet &&
-          (sheetFull
-            ? "max-md:h-full"
-            : "max-md:h-[var(--layout-sheet-peek)]"),
+          (restsAtTitle
+            ? "max-md:h-auto"
+            : sheetFull
+              ? "max-md:h-full"
+              : "max-md:h-[var(--layout-sheet-peek)]"),
                 collapsed &&
           (isLeft
             ? "-translate-x-full"
             : "translate-x-[calc(100%+var(--layout-panel-edge))]"),
         collapsed && isSheet && "max-md:translate-x-0 max-md:translate-y-full",
       )}
+      style={liveHeight != null ? { height: liveHeight } : undefined}
     >
       <aside
         aria-labelledby={titleId}
@@ -274,23 +377,30 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
           className,
         )}
       >
+        {sheetTitleStop && isSheet && (
+          <div ref={peekProbeRef} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[var(--layout-sheet-peek)] max-md:block" />
+        )}
         {/* Shares the header's accent so a mobile sheet with a header band reads as one surface. */}
         {isSheet && (
           <button
+            ref={grabberRef}
             type="button"
             aria-label="Resize panel"
             aria-expanded={sheetFull}
             onPointerDown={startSheetDrag}
+            onPointerMove={onSheetDragMove}
             onPointerUp={endSheetDrag}
             onPointerCancel={clearSheetDrag}
-            onKeyDown={clearSheetDrag}
+            onKeyDown={onGrabberKeyDown}
             onClick={onGrabberClick}
             style={overlayHeader ? overlayAccentStyle : accentStyle}
             className={cn("hidden h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center text-[var(--color-text-muted)] before:h-1 before:w-9 before:rounded-full before:bg-current before:opacity-40 before:content-[''] max-md:flex", overlayHeader && "max-md:bg-[var(--panel-header-bg)] max-md:text-[var(--panel-header-fg)]")}
           />
         )}
         <header
+          ref={headerRef}
           onPointerDown={isSheet ? onHeaderPointerDown : undefined}
+          onPointerMove={isSheet ? onSheetDragMove : undefined}
           onPointerUp={isSheet ? onHeaderPointerUp : undefined}
           onPointerCancel={isSheet ? clearSheetDrag : undefined}
           style={overlayHeader ? overlayAccentStyle : accentStyle}
@@ -323,12 +433,14 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
             <X aria-hidden="true" className="h-4 w-4" />
           </IconButton>
         </header>
-        {hasCover ? (
-          <div className={cn("min-h-0 flex-1 overflow-y-auto", SCROLL_AREA)} data-panel-cover-scroll="">
-            <div className="w-full shrink-0" data-panel-cover="">{cover}</div>
-            {body}
-          </div>
-        ) : body}
+        <div data-panel-content="" className={cn("flex min-h-0 flex-1 flex-col", restsAtTitle && liveHeight == null && "max-md:hidden")}>
+          {hasCover ? (
+            <div className={cn("min-h-0 flex-1 overflow-y-auto", SCROLL_AREA)} data-panel-cover-scroll="">
+              <div className="w-full shrink-0" data-panel-cover="">{cover}</div>
+              {body}
+            </div>
+          ) : body}
+        </div>
       </aside>
       {edgeTab && (
         <div
