@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.31.0](https://github.com/BehindTheMusicTree/ui/compare/v0.30.1...v0.31.0) (2026-12-18)
+
+
+### Features
+
+* **detail-panel:** add title-only rest to mobile sheet ([#106](https://github.com/BehindTheMusicTree/ui/issues/106)) ([46f0555](https://github.com/BehindTheMusicTree/ui/commit/46f05558623b42ddfd230f58e222e0e5a6651763))
+
 ## [0.30.1](https://github.com/BehindTheMusicTree/ui/compare/v0.30.0...v0.30.1) (2026-12-18)
 
 
