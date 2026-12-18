@@ -246,6 +246,8 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
       }
       return;
     }
+    // A title-stop sheet never closes on drag: without measured rests the drag does nothing.
+    if (titleStop) return;
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
     // A mostly horizontal gesture is not a resize, and must not close the sheet either.
@@ -345,7 +347,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
         expanded && (isLeft ? "right-[var(--layout-center-right)]" : "left-[var(--layout-center-left)]"),
         isSheet &&
           "max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:w-auto max-md:pb-[env(safe-area-inset-bottom,0px)]",
-        isSheet && liveHeight == null && "max-md:transition-[height,transform]",
+        titleStop && liveHeight == null && "max-md:transition-[height,transform] max-md:duration-200 max-md:ease-out motion-reduce:max-md:transition-none",
         isSheet &&
           (restsAtTitle
             ? "max-md:h-auto"
@@ -431,7 +433,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
             <X aria-hidden="true" className="h-4 w-4" />
           </IconButton>
         </header>
-        <div data-panel-content="" className={cn("flex min-h-0 flex-1 flex-col", restsAtTitle && "max-md:hidden")}>
+        <div data-panel-content="" className={cn("flex min-h-0 flex-1 flex-col", restsAtTitle && liveHeight == null && "max-md:hidden")}>
           {hasCover ? (
             <div className={cn("min-h-0 flex-1 overflow-y-auto", SCROLL_AREA)} data-panel-cover-scroll="">
               <div className="w-full shrink-0" data-panel-cover="">{cover}</div>
