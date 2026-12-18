@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.30.0](https://github.com/BehindTheMusicTree/ui/compare/v0.29.0...v0.30.0) (2026-12-18)
+
+
+### Features
+
+* **ui:** add opt-in DetailPanelSearchLayout for covered mobile search ([#102](https://github.com/BehindTheMusicTree/ui/issues/102)) ([a27d280](https://github.com/BehindTheMusicTree/ui/commit/a27d28011d674d23c645fa76588c1e29c6811caf))
+
 ## [0.29.0](https://github.com/BehindTheMusicTree/ui/compare/v0.28.4...v0.29.0) (2026-12-10)
 
 
