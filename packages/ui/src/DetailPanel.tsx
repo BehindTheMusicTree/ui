@@ -107,13 +107,14 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   /**
    * A floating search field over the panel shows the title from `md`; below it the header shows the title and a
    * Close button. From `md` the title stays for assistive tech only, the close button goes, and the header clears
-   * the field. Inside a `data-sheet-viewport` host the panel keeps the below-`md` layout at every width. Escape still
-   * closes the panel.
+   * the field. Inside a `data-sheet-viewport` host the header keeps its below-`md` title, Close button and
+   * placement at every width. Escape still closes the panel.
    */
   titleInSearch?: boolean;
   /**
-   * Full-width cover above the body. With titleInSearch, from `md` (outside a host) it starts behind the floating search field and
-   * the header overlays it; below `md` the header sits above the cover, so the title is not drawn over the image.
+   * Full-width cover above the body. With titleInSearch, from `md` (outside a host) it starts behind the floating
+   * search field and the header overlays it; below `md`, and inside a host at every width, the header sits above the
+   * cover, so the title is not drawn over the image.
    */
   cover?: ReactNode;
   /** Grows the panel across the canvas up to the opposite column; `aside` becomes a second column. */
