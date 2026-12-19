@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.32.0](https://github.com/BehindTheMusicTree/ui/compare/v0.31.0...v0.32.0) (2026-12-19)
+
+
+### Features
+
+* **ui:** add fitOnly to ZoomControls ([#108](https://github.com/BehindTheMusicTree/ui/issues/108)) ([489488c](https://github.com/BehindTheMusicTree/ui/commit/489488c0f5440e7e0f1eb1bec9d26804e70e3931))
+
 ## [0.31.0](https://github.com/BehindTheMusicTree/ui/compare/v0.30.1...v0.31.0) (2026-12-18)
 
 
