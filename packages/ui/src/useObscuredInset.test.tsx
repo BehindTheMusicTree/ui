@@ -61,6 +61,15 @@ describe("useObscuredInset", () => {
     expect(screen.getByRole("status")).toHaveTextContent('{"bottom":320}');
   });
 
+  it("reports the bottom a sheet covers inside a sheet-viewport host on a wide viewport", () => {
+    render(
+      <div data-sheet-viewport="">
+        <Probe data={{ side: "left", collapsed: "false", sheet: "true" }} panel={rect({ top: 480, bottom: 800 })} canvas={canvas} />
+      </div>,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent('{"bottom":320}');
+  });
+
   it("falls back to the side when the sheet is inactive on a wide viewport", () => {
     render(<Probe data={{ side: "left", collapsed: "false", sheet: "true" }} panel={rect({ left: 112, right: 520 })} canvas={canvas} />);
     expect(screen.getByRole("status")).toHaveTextContent('{"left":420}');

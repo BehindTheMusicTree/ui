@@ -22,14 +22,41 @@ test("touch dragging the header raises and lowers the sheet", async ({ page }) =
   const grabber = page.getByRole("button", { name: "Resize panel" });
   await expect(grabber).toHaveAttribute("aria-expanded", "false");
 
-  await touchDrag(page, centerOf((await page.getByRole("heading", { name: "Cover demo" }).boundingBox())!), -120);
+  // Peek settles at the nearest rest, so raise past the midpoint: the finger travels to the top of the viewport.
+  const title = (await page.getByRole("heading", { name: "Cover demo" }).boundingBox())!;
+  await touchDrag(page, centerOf(title), 10 - centerOf(title).y);
+  await expect(page.locator("[data-detail-panel]")).toHaveAttribute("data-sheet-position", "full");
   await expect(grabber).toHaveAttribute("aria-expanded", "true");
 
   // Raised, the floating search field covers the top of the header, so drag from its bottom padding.
   const header = (await page.locator("header").first().boundingBox())!;
-  await touchDrag(page, { x: header.x + 8, y: header.y + header.height - 4 }, 120);
+  await touchDrag(page, { x: header.x + 8, y: header.y + header.height - 4 }, 500);
+  await expect(page.locator("[data-detail-panel]")).toHaveAttribute("data-sheet-position", "peek");
   await expect(grabber).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByRole("heading", { name: "Cover demo" })).toBeVisible();
+});
+
+test("a downward drag from peek settles at title-only and keeps the panel open", async ({ page }) => {
+  await page.goto("/?panelCover");
+  const grabber = page.getByRole("button", { name: "Resize panel" });
+  await expect(grabber).toHaveAttribute("aria-expanded", "false");
+
+  await touchDrag(page, centerOf((await grabber.boundingBox())!), 200);
+  await expect(page.locator("[data-detail-panel]")).toHaveAttribute("data-sheet-position", "title");
+  await expect(page.getByRole("heading", { name: "Cover demo" })).toBeVisible();
+  await expect(page.getByText("Panel closed")).toHaveCount(0);
+});
+
+test("a sheet-viewport host lays out the sheet above md and drags its header", async ({ page }) => {
+  await page.setViewportSize({ width: 932, height: 430 });
+  await page.goto("/?panelCover&sheetViewport");
+  const grabber = page.getByRole("button", { name: "Resize panel" });
+  await expect(grabber).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cover demo" })).toBeVisible();
+
+  const title = (await page.getByRole("heading", { name: "Cover demo" }).boundingBox())!;
+  await touchDrag(page, centerOf(title), 10 - centerOf(title).y);
+  await expect(grabber).toHaveAttribute("aria-expanded", "true");
 });
 
 test("a touch drag starting on a header control does not resize the sheet", async ({ page }) => {
