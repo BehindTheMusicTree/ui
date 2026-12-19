@@ -107,11 +107,12 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   /**
    * A floating search field over the panel shows the title from `md`; below it the header shows the title and a
    * Close button. From `md` the title stays for assistive tech only, the close button goes, and the header clears
-   * the field. Escape still closes the panel.
+   * the field. Inside a `data-sheet-viewport` host the panel keeps the below-`md` layout at every width. Escape still
+   * closes the panel.
    */
   titleInSearch?: boolean;
   /**
-   * Full-width cover above the body. With titleInSearch, from `md` it starts behind the floating search field and
+   * Full-width cover above the body. With titleInSearch, from `md` (outside a host) it starts behind the floating search field and
    * the header overlays it; below `md` the header sits above the cover, so the title is not drawn over the image.
    */
   cover?: ReactNode;
@@ -132,7 +133,10 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   closeOnEscape?: boolean;
   children: ReactNode;
   className?: string;
-  /** Below `md` a bottom sheet's header has compact vertical padding applied by a media rule: override it with `max-md:` classes. */
+  /**
+   * A bottom sheet's header has compact vertical padding from a media rule below `md`, or from a more specific rule inside
+   * a `data-sheet-viewport` host: a `max-md:` override does not apply inside a host.
+   */
   headerClassName?: string;
   bodyClassName?: string;
 }
@@ -282,7 +286,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     endSheetDrag(event);
     if (sheetDragRef.current?.pointerId === event.pointerId) sheetDragRef.current = null;
   };
-  // Only where the panel is a sheet: elsewhere the header is not a handle, and a mouse drag must not close the panel.
+  // Only where the panel is a sheet: elsewhere the header is not a drag handle, so a drag must not resize the panel.
   const onHeaderPointerDown = (event: PointerEvent<HTMLElement>) => {
     const control = event.target instanceof Element ? event.target.closest(SHEET_DRAG_IGNORE_SELECTOR) : null;
     const dragsSheet = isSheetViewport(event.currentTarget) && !(control && event.currentTarget.contains(control));
