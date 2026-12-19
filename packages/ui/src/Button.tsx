@@ -32,7 +32,7 @@ const buttonVariants = cva(
 );
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
-  /** Shows a spinner and blocks activation while an action is in flight. The button stays focusable. */
+  /** Shows a spinner and blocks click activation while an action is in flight. The button stays focusable. */
   pending?: boolean;
 }
 
@@ -40,7 +40,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, pending = false, onClick, children, ...otherProps }, ref) => (
     <button
       ref={ref}
-      className={cn(buttonVariants({ variant, size }), className)}
+      className={cn(buttonVariants({ variant, size }), pending && "relative aria-busy:cursor-progress", className)}
       aria-busy={pending || undefined}
       aria-disabled={pending || undefined}
       onClick={(event) => {
@@ -53,17 +53,24 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       }}
       {...otherProps}
     >
-      {/* The spinner is always mounted so its 300 ms delay applies when it fades in. */}
-      <span className="relative flex items-center justify-center">
-        <span className={cn(pending && "opacity-0")}>{children}</span>
-        <LoaderCircle
-          aria-hidden="true"
-          className={cn(
-            "pointer-events-none absolute inset-0 m-auto h-4 w-4 transition-opacity duration-200 motion-reduce:transition-none",
-            pending ? "animate-spin opacity-100 delay-300 motion-reduce:animate-none" : "opacity-0",
-          )}
-        />
+      {/* `contents` keeps the children as direct flex items of the button, so layout is unchanged until pending. */}
+      <span
+        className={cn(
+          pending
+            ? "flex items-center justify-center opacity-0 transition-opacity duration-200 delay-300 motion-reduce:transition-none"
+            : "contents",
+        )}
+      >
+        {children}
       </span>
+      {/* Always mounted so its 300 ms fade-in delay applies; zero-sized while idle so it cannot affect layout. */}
+      <LoaderCircle
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-0 m-auto transition-opacity duration-200 motion-reduce:transition-none",
+          pending ? "h-4 w-4 animate-spin opacity-100 delay-300 motion-reduce:animate-none" : "h-0 w-0 opacity-0",
+        )}
+      />
     </button>
   ),
 );

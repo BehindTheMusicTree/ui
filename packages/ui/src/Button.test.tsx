@@ -14,6 +14,7 @@ describe("Button", () => {
     expect(button).not.toHaveAttribute("aria-busy");
     expect(button).not.toHaveAttribute("aria-disabled");
     expect(button.querySelector(".animate-spin")).toBeNull();
+    expect(screen.getByText("Save")).toHaveClass("contents");
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledOnce();
   });
