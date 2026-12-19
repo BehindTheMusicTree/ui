@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.34.0](https://github.com/BehindTheMusicTree/ui/compare/v0.33.0...v0.34.0) (2026-12-19)
+
+
+### Features
+
+* **ui:** add a pending state to Button ([#112](https://github.com/BehindTheMusicTree/ui/issues/112)) ([99b537f](https://github.com/BehindTheMusicTree/ui/commit/99b537fc5ff96e16ef2f274e215df7cd96f8e9b3))
+
 ## [0.33.0](https://github.com/BehindTheMusicTree/ui/compare/v0.32.0...v0.33.0) (2026-12-19)
 
 
