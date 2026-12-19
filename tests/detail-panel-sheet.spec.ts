@@ -53,6 +53,8 @@ test("a sheet-viewport host lays out the sheet above md and drags its header", a
   const grabber = page.getByRole("button", { name: "Resize panel" });
   await expect(grabber).toBeVisible();
   await expect(page.getByRole("heading", { name: "Cover demo" })).toBeVisible();
+  await expect(page.locator("[data-detail-panel] header").first()).toHaveCSS("position", "static");
+  await expect(page.locator("[data-detail-panel] aside").first()).not.toHaveCSS("border-top-left-radius", "0px");
 
   const title = (await page.getByRole("heading", { name: "Cover demo" }).boundingBox())!;
   await touchDrag(page, centerOf(title), 10 - centerOf(title).y);

@@ -85,7 +85,7 @@ export const DetailPanelSearchLayout = forwardRef<HTMLDivElement, ComponentProps
     <DetailPanelSearchContext.Provider value>
       <div
         ref={ref}
-        className={cn("max-md:[&:has([data-sheet-full=true])_[data-panel-search]]:invisible [[data-sheet-viewport]_&]:[&:has([data-sheet-full=true])_[data-panel-search]]:invisible", className)}
+        className={cn("max-md:[&:has([data-sheet-full=true])_[data-panel-search]]:invisible [[data-sheet-viewport]_&]:[&:has([data-sheet-full=true])_[data-panel-search]]:invisible [&[data-sheet-viewport]:has([data-sheet-full=true])_[data-panel-search]]:invisible", className)}
         {...rest}
       />
     </DetailPanelSearchContext.Provider>
@@ -107,7 +107,7 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   /**
    * A floating search field over the panel shows the title from `md`; below it the header shows the title and a
    * Close button. From `md` the title stays for assistive tech only, the close button goes, and the header clears
-   * the field. Escape and the sheet drag still close.
+   * the field. Escape still closes the panel.
    */
   titleInSearch?: boolean;
   /**
@@ -192,7 +192,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   const restsAtTitle = isSheet && sheetPosition === "title" && !collapsed;
   // Inside the search layout a full sheet covers the search row, so it needs no search clearance below md.
   const compactSheetHeader = isSheet && (inSearchLayout && fullSheet || !titleInSearch || !sheetFull);
-  // Set while a title-stop drag is under way: the sheet follows the finger and settles on release.
+  // Set while a sheet drag is under way: the sheet follows the finger and settles on release.
   const [liveHeight, setLiveHeight] = useState<number | null>(null);
   const grabberRef = useRef<HTMLButtonElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -375,7 +375,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
             // Hides only the panel body once the slide-out ends, so the edge tab stays reachable to reopen it.
             "transition-[visibility] duration-200 motion-reduce:transition-none",
             collapsed && "invisible delay-200",
-            isLeft && (isSheet ? "md:rounded-l-none" : "rounded-l-none"),
+            isLeft && (isSheet ? "md:[&:not([data-sheet-viewport]_*)]:rounded-l-none" : "rounded-l-none"),
             isSheet && "max-md:rounded-b-none [[data-sheet-viewport]_&]:rounded-b-none",
             className,
           )}
@@ -414,7 +414,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
               titleInSearch && "md:justify-end",
               // A peeking mobile sheet sits below the search field, so only taller panels need to clear it.
               titleInSearch && (compactSheetHeader ? "md:pt-search-clear" : "pt-search-clear"),
-              overlayHeader && "md:pointer-events-none md:absolute md:inset-x-0 md:top-0 md:z-20 md:[&>*]:pointer-events-auto",
+              overlayHeader && "md:[&:not([data-sheet-viewport]_*)]:pointer-events-none md:[&:not([data-sheet-viewport]_*)]:absolute md:[&:not([data-sheet-viewport]_*)]:inset-x-0 md:[&:not([data-sheet-viewport]_*)]:top-0 md:[&:not([data-sheet-viewport]_*)]:z-20 md:[&:not([data-sheet-viewport]_*)]:[&>*]:pointer-events-auto",
               overlayHeader && "max-md:bg-[var(--panel-header-bg)] max-md:text-[var(--panel-header-fg)] [[data-sheet-viewport]_&]:bg-[var(--panel-header-bg)] [[data-sheet-viewport]_&]:text-[var(--panel-header-fg)]",
               headerClassName,
             )}

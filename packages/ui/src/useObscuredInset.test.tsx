@@ -25,7 +25,9 @@ function Probe({ data, panel, canvas, edge }: { data: Record<string, string>; pa
   const ref = useRef<HTMLDivElement>(null);
   const inset = useObscuredInset(ref);
   return (
-    <div data-testid="canvas" ref={(el) => el && (el.getBoundingClientRect = () => canvas)}>
+    <div data-testid="canvas" ref={(el) => {
+        if (el) el.getBoundingClientRect = () => canvas;
+      }}>
       <div
         ref={(el) => {
           (ref as { current: HTMLDivElement | null }).current = el;

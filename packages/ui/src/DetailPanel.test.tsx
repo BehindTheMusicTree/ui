@@ -146,7 +146,7 @@ describe("DetailPanel", () => {
     it("keeps the cover header overlay and drops mobile clearance when covered", () => {
       render(tree(true, { cover: <img src="/cover.jpg" alt="Rock cover" /> }));
       rise();
-      expect(header()).toHaveClass("md:absolute");
+      expect(header()).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:absolute");
       expect(header()).toHaveClass("md:pt-search-clear");
       expect(header()).not.toHaveClass("pt-search-clear");
     });
@@ -158,7 +158,7 @@ describe("DetailPanel", () => {
       const cover = screen.getByRole("img", { name: "Rock cover" });
       const scroller = cover.closest("[data-panel-cover-scroll]");
       expect(scroller).toContainElement(screen.getByText("body"));
-      expect(screen.getByRole("banner")).toHaveClass("md:absolute");
+      expect(screen.getByRole("banner")).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:absolute");
       expect(screen.getByRole("banner")).not.toHaveClass("absolute");
       expect(screen.getByRole("heading", { name: "Rock" })).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:sr-only");
     });
