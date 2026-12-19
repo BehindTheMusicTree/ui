@@ -127,7 +127,8 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   edgeTab?: Omit<PanelEdgeTabProps, "side" | "className">;
   /**
    * Below `md`, or inside a `data-sheet-viewport` host, the panel becomes a bottom sheet with a drag handle. It rests
-   * at title-only, peek or full height; a drag settles at the nearest rest and never closes the panel.
+   * at title-only, peek or full height; a drag settles at the nearest rest and never closes the panel. An `expanded`
+   * panel is never a sheet, at any width or inside a host.
    */
   sheet?: boolean;
   /** Escape leaves expanded mode first, then closes. */
@@ -135,8 +136,10 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   children: ReactNode;
   className?: string;
   /**
-   * A bottom sheet's header has compact vertical padding from a media rule below `md`, or from a more specific rule inside
-   * a `data-sheet-viewport` host: a `max-md:` override does not apply inside a host.
+   * A bottom sheet's header gets compact vertical padding (`max-md:py-1`) when `compactSheetHeader` applies. Inside a
+   * `data-sheet-viewport` host that padding is `[[data-sheet-viewport]_&]:py-1` at every width, so a `max-md:py-*` class
+   * here does not override it; use `[[data-sheet-viewport]_&]:py-*` instead. A full sheet with `titleInSearch` outside a
+   * search layout gets `pt-search-clear` instead of compact padding.
    */
   headerClassName?: string;
   bodyClassName?: string;
