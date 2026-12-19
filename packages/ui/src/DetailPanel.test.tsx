@@ -15,6 +15,21 @@ function setup(props: Partial<React.ComponentProps<typeof DetailPanel>> = {}) {
   return { onClose };
 }
 
+// jsdom has no layout: a 320px peek over a 760px canvas, a 24px grabber and a 48px header (title rest 72px).
+// Without it the sheet cannot measure its rests and falls back to one step per drag.
+function mockSheetLayout() {
+  const canvas = document.createElement("div");
+  Object.defineProperty(canvas, "clientHeight", { value: 760 });
+  Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get: () => canvas });
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+    return this.tagName === "BUTTON" ? 24 : this.tagName === "HEADER" ? 48 : 0;
+  });
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    const height = this.hasAttribute("data-detail-panel") || this.getAttribute("aria-hidden") === "true" ? 320 : 0;
+    return { x: 0, y: 0, width: 0, height, top: 0, left: 0, right: 0, bottom: height, toJSON: () => ({}) } as DOMRect;
+  });
+}
+
 describe("DetailPanel", () => {
   it("labels the panel with its title", () => {
     setup();
@@ -31,7 +46,7 @@ describe("DetailPanel", () => {
     it("hides the close button from md, where the search field is the close action", () => {
       const { onClose } = setup({ titleInSearch: true });
       const close = screen.getByRole("button", { name: "Close" });
-      expect(close).toHaveClass("md:hidden");
+      expect(close).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:hidden");
       fireEvent.click(close);
       expect(onClose).toHaveBeenCalledTimes(1);
     });
@@ -39,7 +54,7 @@ describe("DetailPanel", () => {
     it("shows the title from md only through the search field, and keeps it for assistive tech below", () => {
       setup({ titleInSearch: true });
       const heading = screen.getByRole("heading", { name: "Rock" });
-      expect(heading).toHaveClass("md:sr-only");
+      expect(heading).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:sr-only");
       expect(heading).not.toHaveClass("sr-only");
       expect(screen.getByRole("complementary", { name: "Rock" })).toBeInTheDocument();
     });
@@ -50,12 +65,13 @@ describe("DetailPanel", () => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
 
-    it("still closes on a downward drag from peek", () => {
+    it("settles at title on a downward drag from peek instead of closing", () => {
       const { onClose } = setup({ titleInSearch: true });
       const grabber = screen.getByRole("button", { name: "Resize panel" });
       fireEvent.pointerDown(grabber, { clientY: 200, isPrimary: true });
       fireEvent.pointerUp(grabber, { clientY: 300, isPrimary: true });
-      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(document.querySelector("[data-detail-panel]")).toHaveAttribute("data-sheet-position", "title");
     });
   });
 
@@ -130,7 +146,7 @@ describe("DetailPanel", () => {
     it("keeps the cover header overlay and drops mobile clearance when covered", () => {
       render(tree(true, { cover: <img src="/cover.jpg" alt="Rock cover" /> }));
       rise();
-      expect(header()).toHaveClass("md:absolute");
+      expect(header()).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:absolute");
       expect(header()).toHaveClass("md:pt-search-clear");
       expect(header()).not.toHaveClass("pt-search-clear");
     });
@@ -142,15 +158,15 @@ describe("DetailPanel", () => {
       const cover = screen.getByRole("img", { name: "Rock cover" });
       const scroller = cover.closest("[data-panel-cover-scroll]");
       expect(scroller).toContainElement(screen.getByText("body"));
-      expect(screen.getByRole("banner")).toHaveClass("md:absolute");
+      expect(screen.getByRole("banner")).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:absolute");
       expect(screen.getByRole("banner")).not.toHaveClass("absolute");
-      expect(screen.getByRole("heading", { name: "Rock" })).toHaveClass("md:sr-only");
+      expect(screen.getByRole("heading", { name: "Rock" })).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:sr-only");
     });
 
     it("keeps the normal header when there is no floating search", () => {
       setup({ cover: <img src="/cover.jpg" alt="Rock cover" /> });
       expect(screen.getByRole("banner")).not.toHaveClass("absolute");
-      expect(screen.getByRole("button", { name: "Close" })).not.toHaveClass("md:hidden");
+      expect(screen.getByRole("button", { name: "Close" })).not.toHaveClass("md:[&:not([data-sheet-viewport]_*)]:hidden");
     });
 
     it("passes the header accent as variables for the overlaid header below md", () => {
@@ -234,24 +250,12 @@ describe("DetailPanel", () => {
     });
   });
 
-  describe("sheetTitleStop", () => {
+  describe("sheet rests", () => {
     const grabber = () => screen.getByRole("button", { name: "Resize panel" });
     const shell = () => screen.getByRole("complementary", { name: "Rock" }).parentElement!;
     const content = () => screen.getByText("body").closest("[data-panel-content]");
 
-    beforeEach(() => {
-      // jsdom has no layout: a 320px peek over a 760px canvas, a 24px grabber and a 48px header (title rest 72px).
-      const canvas = document.createElement("div");
-      Object.defineProperty(canvas, "clientHeight", { value: 760 });
-      Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get: () => canvas });
-      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
-        return this.tagName === "BUTTON" ? 24 : this.tagName === "HEADER" ? 48 : 0;
-      });
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-        const height = this.hasAttribute("data-detail-panel") || this.getAttribute("aria-hidden") === "true" ? 320 : 0;
-        return { x: 0, y: 0, width: 0, height, top: 0, left: 0, right: 0, bottom: height, toJSON: () => ({}) } as DOMRect;
-      });
-    });
+    beforeEach(() => mockSheetLayout());
     afterEach(() => {
       Reflect.deleteProperty(HTMLElement.prototype, "offsetParent");
       vi.restoreAllMocks();
@@ -264,7 +268,7 @@ describe("DetailPanel", () => {
     }
 
     it("settles at title-only on a downward drag from peek, and keeps the panel open", () => {
-      const { onClose } = setup({ sheetTitleStop: true });
+      const { onClose } = setup();
       drag(200, 500);
       expect(onClose).not.toHaveBeenCalled();
       expect(shell()).toHaveAttribute("data-sheet-position", "title");
@@ -273,7 +277,7 @@ describe("DetailPanel", () => {
     });
 
     it("settles at full on an upward drag from peek", () => {
-      setup({ sheetTitleStop: true });
+      setup();
       drag(500, 150);
       expect(shell()).toHaveAttribute("data-sheet-position", "full");
       expect(grabber()).toHaveAttribute("aria-expanded", "true");
@@ -281,13 +285,13 @@ describe("DetailPanel", () => {
     });
 
     it("stays at peek for a short drag", () => {
-      setup({ sheetTitleStop: true });
+      setup();
       drag(200, 215);
       expect(shell()).toHaveAttribute("data-sheet-position", "peek");
     });
 
     it("keeps the rest when the drag is cancelled", () => {
-      setup({ sheetTitleStop: true });
+      setup();
       fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
       fireEvent.pointerMove(grabber(), { clientY: 500, isPrimary: true });
       fireEvent.pointerCancel(grabber(), { clientY: 500, isPrimary: true });
@@ -296,7 +300,7 @@ describe("DetailPanel", () => {
     });
 
     it("taps leave title for peek, then toggle peek and full", () => {
-      setup({ sheetTitleStop: true });
+      setup();
       drag(200, 500);
       // The click that ends a drag is swallowed; a tap is a press without travel followed by a click.
       const tap = () => {
@@ -311,7 +315,7 @@ describe("DetailPanel", () => {
     });
 
     it("steps between rests with the arrow keys and jumps with Home and End", () => {
-      setup({ sheetTitleStop: true });
+      setup();
       fireEvent.keyDown(grabber(), { key: "ArrowDown" });
       expect(shell()).toHaveAttribute("data-sheet-position", "title");
       fireEvent.keyDown(grabber(), { key: "ArrowDown" });
@@ -327,18 +331,18 @@ describe("DetailPanel", () => {
     it("reopens at peek after a close", () => {
       const onClose = vi.fn();
       const view = render(
-        <DetailPanel title="Rock" onClose={onClose} sheetTitleStop>
+        <DetailPanel title="Rock" onClose={onClose}>
           <p>body</p>
         </DetailPanel>,
       );
       drag(200, 500);
       view.rerender(
-        <DetailPanel title="Rock" onClose={onClose} sheetTitleStop collapsed>
+        <DetailPanel title="Rock" onClose={onClose} collapsed>
           <p>body</p>
         </DetailPanel>,
       );
       view.rerender(
-        <DetailPanel title="Rock" onClose={onClose} sheetTitleStop>
+        <DetailPanel title="Rock" onClose={onClose}>
           <p>body</p>
         </DetailPanel>,
       );
@@ -390,11 +394,31 @@ describe("DetailPanel", () => {
       expect(grabber()).toHaveAttribute("aria-expanded", "true");
     });
 
-    it("closes on a downward drag from peek", () => {
+    it("settles at title on a downward drag from peek instead of closing", () => {
       const { onClose } = setup();
       fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
       fireEvent.pointerUp(grabber(), { clientY: 300, isPrimary: true });
-      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(grabber()).toHaveAttribute("aria-expanded", "false");
+      expect(document.querySelector("[data-detail-panel]")).toHaveAttribute("data-sheet-position", "title");
+    });
+
+    it("rises one step on an upward drag from title without measured rests", () => {
+      const { onClose } = setup();
+      fireEvent.keyDown(grabber(), { key: "End" });
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerUp(grabber(), { clientY: 100, isPrimary: true });
+      expect(onClose).not.toHaveBeenCalled();
+      expect(document.querySelector("[data-detail-panel]")).toHaveAttribute("data-sheet-position", "peek");
+    });
+
+    it("stays at title on a further downward drag without measured rests", () => {
+      const { onClose } = setup();
+      fireEvent.keyDown(grabber(), { key: "End" });
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerUp(grabber(), { clientY: 300, isPrimary: true });
+      expect(onClose).not.toHaveBeenCalled();
+      expect(document.querySelector("[data-detail-panel]")).toHaveAttribute("data-sheet-position", "title");
     });
 
     it("returns to peek instead of closing on a downward drag from full", () => {
@@ -464,11 +488,27 @@ describe("DetailPanel", () => {
       expect(grabber()).toHaveAttribute("aria-expanded", "true");
     });
 
-    it("closes on a downward drag from the title", () => {
+    it("settles at title on a downward drag from the header instead of closing", () => {
       const { onClose } = setup();
       fireEvent.pointerDown(screen.getByRole("heading", { name: "Rock" }), { clientX: 100, clientY: 300, isPrimary: true });
       fireEvent.pointerUp(header(), { clientX: 100, clientY: 400, isPrimary: true });
-      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(document.querySelector("[data-detail-panel]")).toHaveAttribute("data-sheet-position", "title");
+    });
+
+    it("drags the header inside a host that opts into the sheet viewport above md", () => {
+      sheetViewport = false;
+      const onClose = vi.fn();
+      render(
+        <div data-sheet-viewport="">
+          <DetailPanel title="Rock" onClose={onClose}>
+            <p>body</p>
+          </DetailPanel>
+        </div>,
+      );
+      drag(header(), 100);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(document.querySelector("[data-detail-panel]")).toHaveAttribute("data-sheet-position", "title");
     });
 
     it("returns to peek instead of closing on a downward drag from full", () => {

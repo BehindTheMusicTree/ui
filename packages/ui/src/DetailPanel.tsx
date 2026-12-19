@@ -19,7 +19,7 @@ import { X } from "lucide-react";
 import { cn } from "./class-name";
 import { IconButton } from "./IconButton";
 import { PanelEdgeTab, PanelEdgeTabProps } from "./PanelEdgeTab";
-import { SHEET_VIEWPORT_QUERY } from "./useSheetViewport";
+import { isSheetViewport } from "./useSheetViewport";
 
 const SHEET_DRAG_THRESHOLD_PX = 32;
 // Controls keep their taps as clicks, so a drag starting on one must not resize the sheet.
@@ -59,6 +59,12 @@ export function nearestSheetPosition(height: number, heights: SheetHeights): She
   return nearest;
 }
 
+/** The rest one step from `position` (1 rises, -1 drops), held at the ends. */
+function stepSheetPosition(position: SheetPosition, direction: 1 | -1): SheetPosition {
+  const index = SHEET_POSITIONS.indexOf(position) + direction;
+  return SHEET_POSITIONS[Math.min(Math.max(index, 0), SHEET_POSITIONS.length - 1)];
+}
+
 /** Height under the finger, held between the title-only and full rests. */
 function sheetHeightAt(startHeight: number, startY: number, clientY: number, heights: SheetHeights): number {
   return Math.min(heights.full, Math.max(heights.title, startHeight + startY - clientY));
@@ -79,7 +85,7 @@ export const DetailPanelSearchLayout = forwardRef<HTMLDivElement, ComponentProps
     <DetailPanelSearchContext.Provider value>
       <div
         ref={ref}
-        className={cn("max-md:[&:has([data-sheet-full=true])_[data-panel-search]]:invisible", className)}
+        className={cn("max-md:[&:has([data-sheet-full=true])_[data-panel-search]]:invisible [[data-sheet-viewport]_&]:[&:has([data-sheet-full=true])_[data-panel-search]]:invisible [&[data-sheet-viewport]:has([data-sheet-full=true])_[data-panel-search]]:invisible", className)}
         {...rest}
       />
     </DetailPanelSearchContext.Provider>
@@ -101,12 +107,14 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   /**
    * A floating search field over the panel shows the title from `md`; below it the header shows the title and a
    * Close button. From `md` the title stays for assistive tech only, the close button goes, and the header clears
-   * the field. Escape and the sheet drag still close.
+   * the field. Inside a `data-sheet-viewport` host the header keeps its below-`md` title, Close button and
+   * placement at every width. Escape still closes the panel.
    */
   titleInSearch?: boolean;
   /**
-   * Full-width cover above the body. With titleInSearch, from `md` it starts behind the floating search field and
-   * the header overlays it; below `md` the header sits above the cover, so the title is not drawn over the image.
+   * Full-width cover above the body. With titleInSearch, from `md` (outside a host) it starts behind the floating
+   * search field and the header overlays it; below `md`, and inside a host at every width, the header sits above the
+   * cover, so the title is not drawn over the image.
    */
   cover?: ReactNode;
   /** Grows the panel across the canvas up to the opposite column; `aside` becomes a second column. */
@@ -117,18 +125,19 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   aside?: ReactNode;
   /** Tab attached to the panel's inner edge; it moves with the panel when collapsed. */
   edgeTab?: Omit<PanelEdgeTabProps, "side" | "className">;
-  /** Below `md` the panel becomes a bottom sheet with a drag handle. */
-  sheet?: boolean;
   /**
-   * With `sheet`, below `md` the sheet also rests at title-only height: a drag settles at the nearest of title, peek
-   * and full, and a downward drag never closes it. Without it a downward drag from peek closes the panel.
+   * Below `md`, or inside a `data-sheet-viewport` host, the panel becomes a bottom sheet with a drag handle. It rests
+   * at title-only, peek or full height; a drag settles at the nearest rest and never closes the panel.
    */
-  sheetTitleStop?: boolean;
+  sheet?: boolean;
   /** Escape leaves expanded mode first, then closes. */
   closeOnEscape?: boolean;
   children: ReactNode;
   className?: string;
-  /** Below `md` a bottom sheet's header has compact vertical padding applied by a media rule: override it with `max-md:` classes. */
+  /**
+   * A bottom sheet's header has compact vertical padding from a media rule below `md`, or from a more specific rule inside
+   * a `data-sheet-viewport` host: a `max-md:` override does not apply inside a host.
+   */
   headerClassName?: string;
   bodyClassName?: string;
 }
@@ -156,7 +165,6 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     aside,
     edgeTab,
     sheet = true,
-    sheetTitleStop = false,
     closeOnEscape = true,
     children,
     className,
@@ -181,16 +189,15 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
 
   // Peek covers --layout-sheet-peek of the canvas; full rises to the panel's usual top.
   const [sheetPosition, setSheetPosition] = useState<SheetPosition>("peek");
-  // A title-stop sheet that closes reopens at peek; without title stop the position persists as before.
-  if (sheetTitleStop && collapsed && sheetPosition !== "peek") setSheetPosition("peek");
+  // A closed sheet reopens at peek.
+  if (collapsed && sheetPosition !== "peek") setSheetPosition("peek");
   const sheetFull = sheetPosition === "full";
   const inSearchLayout = useContext(DetailPanelSearchContext);
   const fullSheet = isSheet && sheetFull && !collapsed;
-  const titleStop = sheetTitleStop && isSheet;
-  const restsAtTitle = titleStop && sheetPosition === "title" && !collapsed;
+  const restsAtTitle = isSheet && sheetPosition === "title" && !collapsed;
   // Inside the search layout a full sheet covers the search row, so it needs no search clearance below md.
   const compactSheetHeader = isSheet && (inSearchLayout && fullSheet || !titleInSearch || !sheetFull);
-  // Set while a title-stop drag is under way: the sheet follows the finger and settles on release.
+  // Set while a sheet drag is under way: the sheet follows the finger and settles on release.
   const [liveHeight, setLiveHeight] = useState<number | null>(null);
   const grabberRef = useRef<HTMLButtonElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -223,7 +230,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
       startY: event.clientY,
       startHeight: panelRef.current?.parentElement?.getBoundingClientRect().height ?? 0,
       dragged: false,
-      heights: titleStop ? measureSheetHeights() : null,
+      heights: measureSheetHeights(),
     };
   };
   const onSheetDragMove = (event: PointerEvent<HTMLElement>) => {
@@ -239,23 +246,20 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   const endSheetDrag = (event: PointerEvent<HTMLElement>) => {
     const drag = sheetDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
+    setLiveHeight(null);
     if (drag.heights) {
-      setLiveHeight(null);
       if (drag.dragged) {
         setSheetPosition(nearestSheetPosition(sheetHeightAt(drag.startHeight, drag.startY, event.clientY, drag.heights), drag.heights));
       }
       return;
     }
-    // A title-stop sheet never closes on drag: without measured rests the drag does nothing.
-    if (titleStop) return;
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
-    // A mostly horizontal gesture is not a resize, and must not close the sheet either.
+    // A mostly horizontal gesture is not a resize.
     if (Math.abs(dy) < SHEET_DRAG_THRESHOLD_PX || Math.abs(dy) <= Math.abs(dx)) return;
+    // Without measured rests (no layout, e.g. jsdom) a drag moves one rest in its direction; it never closes the sheet.
     drag.dragged = true;
-    if (dy < 0) setSheetPosition("full");
-    else if (sheetFull) setSheetPosition("peek");
-    else onClose();
+    setSheetPosition((position) => stepSheetPosition(position, dy < 0 ? 1 : -1));
   };
   const clearSheetDrag = () => {
     sheetDragRef.current = null;
@@ -266,14 +270,12 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     sheetDragRef.current = null;
     if (!dragged) setSheetPosition((position) => (position === "peek" ? "full" : "peek"));
   };
-  // Keyboard equivalents of the title-stop drag: arrows step between rests, Home rises to full, End drops to title.
+  // Keyboard equivalents of the drag: arrows step between rests, Home rises to full, End drops to title.
   const onGrabberKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     clearSheetDrag();
-    if (!titleStop) return;
-    const index = SHEET_POSITIONS.indexOf(sheetPosition);
     let next: SheetPosition | null = null;
-    if (event.key === "ArrowUp") next = SHEET_POSITIONS[Math.min(index + 1, SHEET_POSITIONS.length - 1)];
-    else if (event.key === "ArrowDown") next = SHEET_POSITIONS[Math.max(index - 1, 0)];
+    if (event.key === "ArrowUp") next = stepSheetPosition(sheetPosition, 1);
+    else if (event.key === "ArrowDown") next = stepSheetPosition(sheetPosition, -1);
     else if (event.key === "Home") next = "full";
     else if (event.key === "End") next = "title";
     if (!next) return;
@@ -285,10 +287,10 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     endSheetDrag(event);
     if (sheetDragRef.current?.pointerId === event.pointerId) sheetDragRef.current = null;
   };
-  // Below md only: from md the header is not a sheet handle, and a mouse drag there must not close the panel.
+  // Only where the panel is a sheet: elsewhere the header is not a drag handle, so a drag must not resize the panel.
   const onHeaderPointerDown = (event: PointerEvent<HTMLElement>) => {
     const control = event.target instanceof Element ? event.target.closest(SHEET_DRAG_IGNORE_SELECTOR) : null;
-    const dragsSheet = window.matchMedia(SHEET_VIEWPORT_QUERY).matches && !(control && event.currentTarget.contains(control));
+    const dragsSheet = isSheetViewport(event.currentTarget) && !(control && event.currentTarget.contains(control));
     if (dragsSheet) startSheetDrag(event);
     else sheetDragRef.current = null;
   };
@@ -330,129 +332,133 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     <div className={cn(!hasCover && "min-h-0 flex-1 overflow-y-auto", BODY_FLOW, SCROLL_AREA, bodyClassName)}>{children}</div>
   );
 
+  // The probe is a sibling of the panel, not a child: a percentage height resolves against the containing block, and the
+  // panel's own height is the peek rest, so a probe inside the panel would measure a fraction of the current height.
   return (
-    <div
-      ref={ref}
-      data-detail-panel=""
-      data-side={side}
-      data-collapsed={collapsed}
-      data-expanded={expanded}
-      data-sheet={isSheet}
-      data-sheet-full={fullSheet}
-      data-sheet-position={titleStop ? sheetPosition : undefined}
-      className={cn(
-        "absolute bottom-0 top-0 z-10 w-[var(--layout-detail-panel-w)] transition-transform duration-200 ease-out motion-reduce:transition-none",
-        isLeft ? "left-0" : "right-[var(--layout-panel-edge)]",
-        expanded && "z-20 w-auto",
-        expanded && (isLeft ? "right-[var(--layout-center-right)]" : "left-[var(--layout-center-left)]"),
-        isSheet &&
-          "max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:w-auto max-md:pb-[env(safe-area-inset-bottom,0px)]",
-        titleStop && liveHeight == null && "max-md:transition-[height,transform] max-md:duration-200 max-md:ease-out motion-reduce:max-md:transition-none",
-        isSheet &&
-          (restsAtTitle
-            ? "max-md:h-auto"
-            : sheetFull
-              ? "max-md:h-full"
-              : "max-md:h-[var(--layout-sheet-peek)]"),
-                collapsed &&
-          (isLeft
-            ? "-translate-x-full"
-            : "translate-x-[calc(100%+var(--layout-panel-edge))]"),
-        collapsed && isSheet && "max-md:translate-x-0 max-md:translate-y-full",
+    <>
+      {isSheet && (
+        <div ref={peekProbeRef} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[var(--layout-sheet-peek)] max-md:block [[data-sheet-viewport]_&]:block" />
       )}
-      style={liveHeight != null ? { height: liveHeight } : undefined}
-    >
-      <aside
-        aria-labelledby={titleId}
-        {...rest}
-        ref={panelRef}
-        id={panelId}
+      <div
+        ref={ref}
+        data-detail-panel=""
+        data-side={side}
+        data-collapsed={collapsed}
+        data-expanded={expanded}
+        data-sheet={isSheet}
+        data-sheet-full={fullSheet}
+        data-sheet-position={isSheet ? sheetPosition : undefined}
         className={cn(
-          "relative flex h-full w-full flex-col overflow-hidden rounded-[var(--radius-panel)] bg-[var(--color-surface)] text-body text-[var(--color-text)] shadow-[0_1px_2px_rgba(60,64,67,0.3),0_2px_6px_2px_rgba(60,64,67,0.15)]",
-          // Hides only the panel body once the slide-out ends, so the edge tab stays reachable to reopen it.
-          "transition-[visibility] duration-200 motion-reduce:transition-none",
-          collapsed && "invisible delay-200",
-          isLeft && (isSheet ? "md:rounded-l-none" : "rounded-l-none"),
-          isSheet && "max-md:rounded-b-none",
-          className,
+          "absolute bottom-0 top-0 z-10 w-[var(--layout-detail-panel-w)] transition-transform duration-200 ease-out motion-reduce:transition-none",
+          isLeft ? "left-0" : "right-[var(--layout-panel-edge)]",
+          expanded && "z-20 w-auto",
+          expanded && (isLeft ? "right-[var(--layout-center-right)]" : "left-[var(--layout-center-left)]"),
+          isSheet &&
+            "max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:w-auto max-md:pb-[env(safe-area-inset-bottom,0px)] [[data-sheet-viewport]_&]:inset-x-0 [[data-sheet-viewport]_&]:bottom-0 [[data-sheet-viewport]_&]:top-auto [[data-sheet-viewport]_&]:w-auto [[data-sheet-viewport]_&]:pb-[env(safe-area-inset-bottom,0px)]",
+          isSheet && liveHeight == null && "max-md:transition-[height,transform] max-md:duration-200 max-md:ease-out motion-reduce:max-md:transition-none [[data-sheet-viewport]_&]:transition-[height,transform] [[data-sheet-viewport]_&]:duration-200 [[data-sheet-viewport]_&]:ease-out motion-reduce:[[data-sheet-viewport]_&]:transition-none",
+          isSheet &&
+            (restsAtTitle
+              ? "max-md:h-auto [[data-sheet-viewport]_&]:h-auto"
+              : sheetFull
+                ? "max-md:h-full [[data-sheet-viewport]_&]:h-full"
+                : "max-md:h-[var(--layout-sheet-peek)] [[data-sheet-viewport]_&]:h-[var(--layout-sheet-peek)]"),
+                  collapsed &&
+            (isLeft
+              ? "-translate-x-full"
+              : "translate-x-[calc(100%+var(--layout-panel-edge))]"),
+          collapsed && isSheet && "max-md:translate-x-0 max-md:translate-y-full [[data-sheet-viewport]_&]:translate-x-0 [[data-sheet-viewport]_&]:translate-y-full",
         )}
+        style={liveHeight != null ? { height: liveHeight } : undefined}
       >
-        {sheetTitleStop && isSheet && (
-          <div ref={peekProbeRef} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[var(--layout-sheet-peek)] max-md:block" />
-        )}
-        {/* Shares the header's accent so a mobile sheet with a header band reads as one surface. */}
-        {isSheet && (
-          <button
-            ref={grabberRef}
-            type="button"
-            aria-label="Resize panel"
-            aria-expanded={sheetFull}
-            onPointerDown={startSheetDrag}
-            onPointerMove={onSheetDragMove}
-            onPointerUp={endSheetDrag}
-            onPointerCancel={clearSheetDrag}
-            onKeyDown={onGrabberKeyDown}
-            onClick={onGrabberClick}
+        <aside
+          aria-labelledby={titleId}
+          {...rest}
+          ref={panelRef}
+          id={panelId}
+          className={cn(
+            "relative flex h-full w-full flex-col overflow-hidden rounded-[var(--radius-panel)] bg-[var(--color-surface)] text-body text-[var(--color-text)] shadow-[0_1px_2px_rgba(60,64,67,0.3),0_2px_6px_2px_rgba(60,64,67,0.15)]",
+            // Hides only the panel body once the slide-out ends, so the edge tab stays reachable to reopen it.
+            "transition-[visibility] duration-200 motion-reduce:transition-none",
+            collapsed && "invisible delay-200",
+            isLeft && (isSheet ? "md:[&:not([data-sheet-viewport]_*)]:rounded-l-none" : "rounded-l-none"),
+            isSheet && "max-md:rounded-b-none [[data-sheet-viewport]_&]:rounded-b-none",
+            className,
+          )}
+        >
+          {/* Shares the header's accent so a mobile sheet with a header band reads as one surface. */}
+          {isSheet && (
+            <button
+              ref={grabberRef}
+              type="button"
+              aria-label="Resize panel"
+              aria-expanded={sheetFull}
+              onPointerDown={startSheetDrag}
+              onPointerMove={onSheetDragMove}
+              onPointerUp={endSheetDrag}
+              onPointerCancel={clearSheetDrag}
+              onKeyDown={onGrabberKeyDown}
+              onClick={onGrabberClick}
+              style={overlayHeader ? overlayAccentStyle : accentStyle}
+              className={cn("hidden h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center text-[var(--color-text-muted)] before:h-1 before:w-9 before:rounded-full before:bg-current before:opacity-40 before:content-[''] max-md:flex [[data-sheet-viewport]_&]:flex", overlayHeader && "max-md:bg-[var(--panel-header-bg)] max-md:text-[var(--panel-header-fg)] [[data-sheet-viewport]_&]:bg-[var(--panel-header-bg)] [[data-sheet-viewport]_&]:text-[var(--panel-header-fg)]")}
+            />
+          )}
+          <header
+            ref={headerRef}
+            onPointerDown={isSheet ? onHeaderPointerDown : undefined}
+            onPointerMove={isSheet ? onSheetDragMove : undefined}
+            onPointerUp={isSheet ? onHeaderPointerUp : undefined}
+            onPointerCancel={isSheet ? clearSheetDrag : undefined}
             style={overlayHeader ? overlayAccentStyle : accentStyle}
-            className={cn("hidden h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center text-[var(--color-text-muted)] before:h-1 before:w-9 before:rounded-full before:bg-current before:opacity-40 before:content-[''] max-md:flex", overlayHeader && "max-md:bg-[var(--panel-header-bg)] max-md:text-[var(--panel-header-fg)]")}
-          />
-        )}
-        <header
-          ref={headerRef}
-          onPointerDown={isSheet ? onHeaderPointerDown : undefined}
-          onPointerMove={isSheet ? onSheetDragMove : undefined}
-          onPointerUp={isSheet ? onHeaderPointerUp : undefined}
-          onPointerCancel={isSheet ? clearSheetDrag : undefined}
-          style={overlayHeader ? overlayAccentStyle : accentStyle}
-          className={cn(
-            "flex shrink-0 items-center gap-2 px-panel-x pb-2 pt-4",
-            compactSheetHeader && "max-md:py-1",
-            // Overlaps the grabber by a pixel: two same-colored boxes meeting at a fractional offset can leave a light seam.
-            isSheet && "max-md:-mt-px",
-            // Stops the browser from taking the vertical gesture for a scroll, which would cancel the drag.
-            isSheet && "max-md:touch-none",
-            titleInSearch && "md:justify-end",
-            // A peeking mobile sheet sits below the search field, so only taller panels need to clear it.
-            titleInSearch && (compactSheetHeader ? "md:pt-search-clear" : "pt-search-clear"),
-            overlayHeader && "md:pointer-events-none md:absolute md:inset-x-0 md:top-0 md:z-20 md:[&>*]:pointer-events-auto",
-            overlayHeader && "max-md:bg-[var(--panel-header-bg)] max-md:text-[var(--panel-header-fg)]",
-            headerClassName,
-          )}
-        >
-          {headerStart}
-          <h2 id={titleId} className={cn("min-w-0 flex-1 break-words text-title", titleInSearch && "md:sr-only")}>
-            {title}
-          </h2>
-          {headerActions}
-          <IconButton
-            aria-label="Close"
-            onClick={onClose}
-            className={cn(isSheet && "max-md:translate-x-1", titleInSearch && "md:hidden")}
-            style={accentStyle && { color: "inherit" }}
+            className={cn(
+              "flex shrink-0 items-center gap-2 px-panel-x pb-2 pt-4",
+              compactSheetHeader && "max-md:py-1 [[data-sheet-viewport]_&]:py-1",
+              // Overlaps the grabber by a pixel: two same-colored boxes meeting at a fractional offset can leave a light seam.
+              isSheet && "max-md:-mt-px [[data-sheet-viewport]_&]:-mt-px",
+              // Stops the browser from taking the vertical gesture for a scroll, which would cancel the drag.
+              isSheet && "max-md:touch-none [[data-sheet-viewport]_&]:touch-none",
+              titleInSearch && "md:justify-end",
+              // A peeking mobile sheet sits below the search field, so only taller panels need to clear it.
+              titleInSearch && (compactSheetHeader ? "md:pt-search-clear" : "pt-search-clear"),
+              overlayHeader && "md:[&:not([data-sheet-viewport]_*)]:pointer-events-none md:[&:not([data-sheet-viewport]_*)]:absolute md:[&:not([data-sheet-viewport]_*)]:inset-x-0 md:[&:not([data-sheet-viewport]_*)]:top-0 md:[&:not([data-sheet-viewport]_*)]:z-20 md:[&:not([data-sheet-viewport]_*)]:[&>*]:pointer-events-auto",
+              overlayHeader && "max-md:bg-[var(--panel-header-bg)] max-md:text-[var(--panel-header-fg)] [[data-sheet-viewport]_&]:bg-[var(--panel-header-bg)] [[data-sheet-viewport]_&]:text-[var(--panel-header-fg)]",
+              headerClassName,
+            )}
           >
-            <X aria-hidden="true" className="h-4 w-4" />
-          </IconButton>
-        </header>
-        <div data-panel-content="" className={cn("flex min-h-0 flex-1 flex-col", restsAtTitle && liveHeight == null && "max-md:hidden")}>
-          {hasCover ? (
-            <div className={cn("min-h-0 flex-1 overflow-y-auto", SCROLL_AREA)} data-panel-cover-scroll="">
-              <div className="w-full shrink-0" data-panel-cover="">{cover}</div>
-              {body}
-            </div>
-          ) : body}
-        </div>
-      </aside>
-      {edgeTab && (
-        <div
-          className={cn(
-            "absolute top-1/2 -translate-y-1/2",
-            isLeft ? "left-full" : "right-full",
-            isSheet && "max-md:hidden",
-          )}
-        >
-          <PanelEdgeTab side={side} controls={panelId} {...edgeTab} />
-        </div>
-      )}
-    </div>
+            {headerStart}
+            <h2 id={titleId} className={cn("min-w-0 flex-1 break-words text-title", titleInSearch && "md:[&:not([data-sheet-viewport]_*)]:sr-only")}>
+              {title}
+            </h2>
+            {headerActions}
+            <IconButton
+              aria-label="Close"
+              onClick={onClose}
+              className={cn(isSheet && "max-md:translate-x-1 [[data-sheet-viewport]_&]:translate-x-1", titleInSearch && "md:[&:not([data-sheet-viewport]_*)]:hidden")}
+              style={accentStyle && { color: "inherit" }}
+            >
+              <X aria-hidden="true" className="h-4 w-4" />
+            </IconButton>
+          </header>
+          <div data-panel-content="" className={cn("flex min-h-0 flex-1 flex-col", restsAtTitle && liveHeight == null && "max-md:hidden [[data-sheet-viewport]_&]:hidden")}>
+            {hasCover ? (
+              <div className={cn("min-h-0 flex-1 overflow-y-auto", SCROLL_AREA)} data-panel-cover-scroll="">
+                <div className="w-full shrink-0" data-panel-cover="">{cover}</div>
+                {body}
+              </div>
+            ) : body}
+          </div>
+        </aside>
+        {edgeTab && (
+          <div
+            className={cn(
+              "absolute top-1/2 -translate-y-1/2",
+              isLeft ? "left-full" : "right-full",
+              isSheet && "max-md:hidden [[data-sheet-viewport]_&]:hidden",
+            )}
+          >
+            <PanelEdgeTab side={side} controls={panelId} {...edgeTab} />
+          </div>
+        )}
+      </div>
+    </>
   );
 });

@@ -7,7 +7,7 @@ export function PanelCoverDemo() {
   const [closed, setClosed] = useState(false);
   const coverHeight = params.has("tall") ? 1000 : 256;
   return (
-    <main style={{ position: "relative", height: "100vh" }}>
+    <main data-sheet-viewport={params.has("sheetViewport") ? "" : undefined} style={{ position: "relative", height: "100vh" }}>
       <input aria-label="Search" style={{ position: "absolute", top: 16, left: 24, zIndex: 40, width: 200, height: 40 }} />
       {closed ? <p>Panel closed</p> : (
         <DetailPanel title="Cover demo" titleInSearch onClose={() => setClosed(true)}

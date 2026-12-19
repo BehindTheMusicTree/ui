@@ -25,7 +25,9 @@ function Probe({ data, panel, canvas, edge }: { data: Record<string, string>; pa
   const ref = useRef<HTMLDivElement>(null);
   const inset = useObscuredInset(ref);
   return (
-    <div data-testid="canvas" ref={(el) => el && (el.getBoundingClientRect = () => canvas)}>
+    <div data-testid="canvas" ref={(el) => {
+        if (el) el.getBoundingClientRect = () => canvas;
+      }}>
       <div
         ref={(el) => {
           (ref as { current: HTMLDivElement | null }).current = el;
@@ -58,6 +60,15 @@ describe("useObscuredInset", () => {
   it("reports the bottom a sheet covers on a narrow viewport", () => {
     sheetViewport = true;
     render(<Probe data={{ side: "left", collapsed: "false", sheet: "true" }} panel={rect({ top: 480, bottom: 800 })} canvas={canvas} />);
+    expect(screen.getByRole("status")).toHaveTextContent('{"bottom":320}');
+  });
+
+  it("reports the bottom a sheet covers inside a sheet-viewport host on a wide viewport", () => {
+    render(
+      <div data-sheet-viewport="">
+        <Probe data={{ side: "left", collapsed: "false", sheet: "true" }} panel={rect({ top: 480, bottom: 800 })} canvas={canvas} />
+      </div>,
+    );
     expect(screen.getByRole("status")).toHaveTextContent('{"bottom":320}');
   });
 
