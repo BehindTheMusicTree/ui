@@ -188,6 +188,7 @@ export function App() {
         <Button variant="outline">Outline</Button>
         <Button variant="danger">Danger</Button>
         <Button variant="secondary">Secondary</Button>
+        <Button pending>Pending</Button>
         <Button disabled>Disabled</Button>
         <IconTextButton icon={FaStar} text="Favorite" />
       </section>

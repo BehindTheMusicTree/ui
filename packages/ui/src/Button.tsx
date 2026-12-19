@@ -2,6 +2,7 @@
 
 import { ButtonHTMLAttributes, forwardRef } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
+import { LoaderCircle } from "lucide-react";
 import { cn } from "./class-name";
 
 const buttonVariants = cva(
@@ -30,11 +31,40 @@ const buttonVariants = cva(
   },
 );
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {}
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
+  /** Shows a spinner and blocks activation while an action is in flight. The button stays focusable. */
+  pending?: boolean;
+}
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, ...otherProps }, ref) => (
-    <button ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...otherProps} />
+  ({ className, variant, size, pending = false, onClick, children, ...otherProps }, ref) => (
+    <button
+      ref={ref}
+      className={cn(buttonVariants({ variant, size }), className)}
+      aria-busy={pending || undefined}
+      aria-disabled={pending || undefined}
+      onClick={(event) => {
+        if (pending) {
+          // Also cancels implicit form submission, which dispatches a click on the submit button.
+          event.preventDefault();
+          return;
+        }
+        onClick?.(event);
+      }}
+      {...otherProps}
+    >
+      {/* The spinner is always mounted so its 300 ms delay applies when it fades in. */}
+      <span className="relative flex items-center justify-center">
+        <span className={cn(pending && "opacity-0")}>{children}</span>
+        <LoaderCircle
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-0 m-auto h-4 w-4 transition-opacity duration-200 motion-reduce:transition-none",
+            pending ? "animate-spin opacity-100 delay-300 motion-reduce:animate-none" : "opacity-0",
+          )}
+        />
+      </span>
+    </button>
   ),
 );
 Button.displayName = "Button";
