@@ -3,6 +3,17 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.33.0](https://github.com/BehindTheMusicTree/ui/compare/v0.32.0...v0.33.0) (2026-12-19)
+
+
+### ⚠ BREAKING CHANGES
+
+* **detail-panel:** make the title-only rest the default sheet behavior ([#110](https://github.com/BehindTheMusicTree/ui/issues/110))
+
+### Features
+
+* **detail-panel:** make the title-only rest the default sheet behavior ([#110](https://github.com/BehindTheMusicTree/ui/issues/110)) ([4f1a297](https://github.com/BehindTheMusicTree/ui/commit/4f1a2973e5e784ef25ac300cf42e58689021ed81))
+
 ## [0.32.0](https://github.com/BehindTheMusicTree/ui/compare/v0.31.0...v0.32.0) (2026-12-19)
 
 
