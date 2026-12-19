@@ -13,6 +13,8 @@ export interface ZoomControlsProps {
   canZoomIn?: boolean;
   canZoomOut?: boolean;
   orientation?: "horizontal" | "vertical";
+  /** Renders only the fit-to-frame button, for touch screens where pinch replaces zoom in / out. */
+  fitOnly?: boolean;
   /** Rendered before the buttons, inside the same card. */
   leading?: ReactNode;
   className?: string;
@@ -26,6 +28,7 @@ export function ZoomControls({
   canZoomIn = true,
   canZoomOut = true,
   orientation = "horizontal",
+  fitOnly = false,
   leading,
   className,
 }: ZoomControlsProps) {
@@ -41,12 +44,16 @@ export function ZoomControls({
       )}
     >
       {leading}
-      <IconButton aria-label="Zoom in" className="rounded-md" disabled={!canZoomIn} onClick={onZoomIn}>
-        <ZoomIn aria-hidden="true" className="h-[1.125rem] w-[1.125rem]" />
-      </IconButton>
-      <IconButton aria-label="Zoom out" className="rounded-md" disabled={!canZoomOut} onClick={onZoomOut}>
-        <ZoomOut aria-hidden="true" className="h-[1.125rem] w-[1.125rem]" />
-      </IconButton>
+      {!fitOnly && (
+        <>
+          <IconButton aria-label="Zoom in" className="rounded-md" disabled={!canZoomIn} onClick={onZoomIn}>
+            <ZoomIn aria-hidden="true" className="h-[1.125rem] w-[1.125rem]" />
+          </IconButton>
+          <IconButton aria-label="Zoom out" className="rounded-md" disabled={!canZoomOut} onClick={onZoomOut}>
+            <ZoomOut aria-hidden="true" className="h-[1.125rem] w-[1.125rem]" />
+          </IconButton>
+        </>
+      )}
       <IconButton aria-label="Fit to frame" className="rounded-md" onClick={onFit}>
         <Maximize aria-hidden="true" className="h-[1.125rem] w-[1.125rem]" />
       </IconButton>
