@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.34.1](https://github.com/BehindTheMusicTree/ui/compare/v0.34.0...v0.34.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **detail-panel:** follow mobile sheet drags from the first movement ([#121](https://github.com/BehindTheMusicTree/ui/issues/121)) ([6b1d83b](https://github.com/BehindTheMusicTree/ui/commit/6b1d83b30a41ad52647300719e5e7bcc4c5cf398))
+
 ## [0.34.0](https://github.com/BehindTheMusicTree/ui/compare/v0.33.0...v0.34.0) (2026-12-19)
 
 
