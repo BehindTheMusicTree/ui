@@ -255,9 +255,22 @@ describe("DetailPanel", () => {
     const shell = () => screen.getByRole("complementary", { name: "Rock" }).parentElement!;
     const content = () => screen.getByText("body").closest("[data-panel-content]");
 
-    beforeEach(() => mockSheetLayout());
+    // Frames are queued and run by hand, so a test sees exactly what the browser would paint.
+    let frames: FrameRequestCallback[] = [];
+    const flushFrames = () => {
+      const queued = frames;
+      frames = [];
+      queued.forEach((callback) => callback(0));
+    };
+
+    beforeEach(() => {
+      mockSheetLayout();
+      vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
+      vi.stubGlobal("cancelAnimationFrame", () => {});
+    });
     afterEach(() => {
       Reflect.deleteProperty(HTMLElement.prototype, "offsetParent");
+      vi.unstubAllGlobals();
       vi.restoreAllMocks();
     });
 
@@ -274,6 +287,46 @@ describe("DetailPanel", () => {
       expect(shell()).toHaveAttribute("data-sheet-position", "title");
       expect(grabber()).toHaveAttribute("aria-expanded", "false");
       expect(content()).toHaveClass("max-md:hidden");
+    });
+
+    it("follows the finger from a short movement, without a jump", () => {
+      setup();
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerMove(grabber(), { clientY: 210, isPrimary: true });
+      flushFrames();
+      expect(shell().style.height).toBe("310px");
+      expect(shell()).not.toHaveClass("max-md:transition-[height,transform]");
+    });
+
+    it("ignores movements under the intent distance", () => {
+      setup();
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerMove(grabber(), { clientY: 204, isPrimary: true });
+      flushFrames();
+      expect(shell().style.height).toBe("");
+      expect(shell()).toHaveClass("max-md:transition-[height,transform]");
+    });
+
+    it("writes one height per frame, however many moves precede it", () => {
+      setup();
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerMove(grabber(), { clientY: 220, isPrimary: true });
+      fireEvent.pointerMove(grabber(), { clientY: 240, isPrimary: true });
+      fireEvent.pointerMove(grabber(), { clientY: 260, isPrimary: true });
+      expect(frames).toHaveLength(1);
+      flushFrames();
+      expect(shell().style.height).toBe("260px");
+    });
+
+    it("releases to the nearest rest and drops the inline height", () => {
+      setup();
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerMove(grabber(), { clientY: 500, isPrimary: true });
+      fireEvent.pointerUp(grabber(), { clientY: 500, isPrimary: true });
+      expect(shell()).toHaveAttribute("data-sheet-position", "title");
+      expect(shell().style.height).toBe("");
+      flushFrames();
+      expect(shell().style.height).toBe("");
     });
 
     it("settles at full on an upward drag from peek", () => {
@@ -311,6 +364,15 @@ describe("DetailPanel", () => {
       tap();
       expect(shell()).toHaveAttribute("data-sheet-position", "peek");
       tap();
+      expect(shell()).toHaveAttribute("data-sheet-position", "full");
+    });
+
+    it("toggles on a tap whose finger wandered a few pixels", () => {
+      setup();
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerMove(grabber(), { clientY: 208, isPrimary: true });
+      fireEvent.pointerUp(grabber(), { clientY: 208, isPrimary: true });
+      fireEvent.click(grabber());
       expect(shell()).toHaveAttribute("data-sheet-position", "full");
     });
 
