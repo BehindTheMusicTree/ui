@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.36.0](https://github.com/BehindTheMusicTree/ui/compare/v0.35.0...v0.36.0) (2026-12-20)
+
+
+### Features
+
+* **action-band:** add an icon-only compact action button ([#127](https://github.com/BehindTheMusicTree/ui/issues/127)) ([a2bc735](https://github.com/BehindTheMusicTree/ui/commit/a2bc735fd1b35c7348d5498be7df6b0fce1641ac))
+
 ## [0.35.0](https://github.com/BehindTheMusicTree/ui/compare/v0.34.2...v0.35.0) (2026-12-20)
 
 
