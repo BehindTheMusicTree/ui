@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.34.2](https://github.com/BehindTheMusicTree/ui/compare/v0.34.1...v0.34.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **button:** attach click handler only while pending ([#123](https://github.com/BehindTheMusicTree/ui/issues/123)) ([5a0a34d](https://github.com/BehindTheMusicTree/ui/commit/5a0a34d65fe1fadbb6d1cc6f1aba31ab7271ae71))
+
 ## [0.34.1](https://github.com/BehindTheMusicTree/ui/compare/v0.34.0...v0.34.1) (2026-12-20)
 
 
