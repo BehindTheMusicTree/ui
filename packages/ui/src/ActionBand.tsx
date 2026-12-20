@@ -12,10 +12,12 @@ export type ActionButtonProps = {
   onClick?: MouseEventHandler<HTMLButtonElement>;
   disabled?: boolean;
   title?: string;
+  /** Below md, a smaller circle and icon; the button keeps the touch target on coarse pointers. */
+  compact?: boolean;
   "aria-label"?: string;
 };
 
-export function ActionButton({ icon, label, caption, onClick, disabled, title, "aria-label": ariaLabel }: ActionButtonProps) {
+export function ActionButton({ icon, label, caption, onClick, disabled, title, compact = false, "aria-label": ariaLabel }: ActionButtonProps) {
   return (
     <button
       type="button"
@@ -23,10 +25,18 @@ export function ActionButton({ icon, label, caption, onClick, disabled, title, "
       title={title}
       aria-label={ariaLabel}
       onClick={onClick}
-      className="group flex w-16 flex-col items-center gap-1 text-center text-xs text-[var(--color-text)] focus-visible:outline-none disabled:opacity-50"
+      className={cn(
+        "group flex flex-col items-center gap-1 text-center text-xs text-[var(--color-text)] focus-visible:outline-none disabled:opacity-50",
+        compact ? "w-16 max-md:w-14 [@media(pointer:coarse)]:min-h-[var(--layout-touch-target)] [@media(pointer:coarse)]:min-w-[var(--layout-touch-target)]" : "w-16",
+      )}
     >
-      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-surface-muted)] transition-colors group-enabled:group-hover:bg-[var(--color-border)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--color-focus-ring)]">
-        {icon}
+      <span
+        className={cn(
+          "flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-surface-muted)] transition-colors group-enabled:group-hover:bg-[var(--color-border)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--color-focus-ring)]",
+          compact && "max-md:h-6 max-md:w-6",
+        )}
+      >
+        {compact ? <span className="flex items-center justify-center max-md:scale-[.65]">{icon}</span> : icon}
       </span>
       {label}
       {caption !== undefined && <span className="text-[var(--color-text-muted)]">{caption}</span>}

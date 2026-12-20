@@ -28,6 +28,35 @@ describe("ActionBand", () => {
     expect(screen.getByText("12")).toBeInTheDocument();
   });
 
+  it("keeps the desktop button size unless compact is set", () => {
+    render(
+      <ActionBand>
+        <ActionButton icon={<svg />} label="Play" />
+        <ActionButton icon={<svg />} label="Share" compact />
+      </ActionBand>,
+    );
+    const plain = screen.getByRole("button", { name: "Play" });
+    expect(plain).toHaveClass("w-16");
+    expect(plain).not.toHaveClass("max-md:w-14");
+    expect(plain.querySelector("span")).toHaveClass("h-10", "w-10");
+    expect(plain.querySelector("span")).not.toHaveClass("max-md:h-6");
+    expect(plain.querySelector("span")?.firstElementChild?.tagName).toBe("svg");
+  });
+
+  it("shrinks a compact button below md and keeps it at the touch target on coarse pointers", () => {
+    render(
+      <ActionBand>
+        <ActionButton icon={<svg />} label="Share" compact />
+      </ActionBand>,
+    );
+    const button = screen.getByRole("button", { name: "Share" });
+    expect(button).toHaveClass("max-md:w-14", "[@media(pointer:coarse)]:min-h-[var(--layout-touch-target)]", "[@media(pointer:coarse)]:min-w-[var(--layout-touch-target)]");
+    const circle = button.querySelector("span");
+    expect(circle).toHaveClass("h-10", "w-10", "max-md:h-6", "max-md:w-6");
+    expect(circle?.firstElementChild).toHaveClass("max-md:scale-[.65]");
+    expect(circle?.firstElementChild?.firstElementChild?.tagName).toBe("svg");
+  });
+
   it("keeps a disabled button visible and inert", () => {
     const onClick = vi.fn();
     render(
