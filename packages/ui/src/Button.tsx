@@ -43,14 +43,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       className={cn(buttonVariants({ variant, size }), pending && "relative aria-busy:cursor-progress", className)}
       aria-busy={pending || undefined}
       aria-disabled={pending || undefined}
-      onClick={(event) => {
-        if (pending) {
-          // Also cancels implicit form submission, which dispatches a click on the submit button.
-          event.preventDefault();
-          return;
-        }
-        onClick?.(event);
-      }}
+      // Only wrap when pending: a handler on every button makes static server-rendered buttons unserializable.
+      // Also cancels implicit form submission, which dispatches a click on the submit button.
+      onClick={pending ? (event) => event.preventDefault() : onClick}
       {...otherProps}
     >
       {/* `contents` keeps the children as direct flex items of the button, so layout is unchanged until pending. */}
