@@ -57,6 +57,19 @@ describe("ActionBand", () => {
     expect(circle?.firstElementChild?.firstElementChild?.tagName).toBe("svg");
   });
 
+  it("renders an icon-only compact button as the bare circle, named by its aria-label, with no visible label and no reserved text width", () => {
+    render(
+      <ActionBand>
+        <ActionButton icon={<svg />} label="Share Rock" compact iconOnly caption="3" />
+      </ActionBand>,
+    );
+    const button = screen.getByRole("button", { name: "Share Rock" });
+    expect(button).toHaveTextContent("");
+    expect(button).toHaveClass("max-md:w-auto", "[@media(pointer:coarse)]:min-w-[var(--layout-touch-target)]");
+    expect(button).not.toHaveClass("max-md:w-14");
+    expect(button.querySelector("span")).toHaveClass("max-md:h-6", "max-md:w-6");
+  });
+
   it("keeps a disabled button visible and inert", () => {
     const onClick = vi.fn();
     render(

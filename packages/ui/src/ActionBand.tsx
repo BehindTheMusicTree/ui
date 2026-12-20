@@ -14,20 +14,24 @@ export type ActionButtonProps = {
   title?: string;
   /** Below md, a smaller circle and icon; the button keeps the touch target on coarse pointers. */
   compact?: boolean;
+  /** Shows only the circle; `label` stays the accessible name unless `aria-label` overrides it. Needs `compact`. */
+  iconOnly?: boolean;
   "aria-label"?: string;
 };
 
-export function ActionButton({ icon, label, caption, onClick, disabled, title, compact = false, "aria-label": ariaLabel }: ActionButtonProps) {
+export function ActionButton({ icon, label, caption, onClick, disabled, title, compact = false, iconOnly = false, "aria-label": ariaLabel }: ActionButtonProps) {
   return (
     <button
       type="button"
       disabled={disabled}
       title={title}
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? (iconOnly ? label : undefined)}
       onClick={onClick}
       className={cn(
         "group flex flex-col items-center gap-1 text-center text-xs text-[var(--color-text)] focus-visible:outline-none disabled:opacity-50",
-        compact ? "w-16 max-md:w-14 [@media(pointer:coarse)]:min-h-[var(--layout-touch-target)] [@media(pointer:coarse)]:min-w-[var(--layout-touch-target)]" : "w-16",
+        compact && iconOnly && "max-md:w-auto [@media(pointer:coarse)]:min-h-[var(--layout-touch-target)] [@media(pointer:coarse)]:min-w-[var(--layout-touch-target)]",
+        compact && !iconOnly && "w-16 max-md:w-14 [@media(pointer:coarse)]:min-h-[var(--layout-touch-target)] [@media(pointer:coarse)]:min-w-[var(--layout-touch-target)]",
+        !compact && "w-16",
       )}
     >
       <span
@@ -38,8 +42,8 @@ export function ActionButton({ icon, label, caption, onClick, disabled, title, c
       >
         {compact ? <span className="flex items-center justify-center max-md:scale-[.65]">{icon}</span> : icon}
       </span>
-      {label}
-      {caption !== undefined && <span className="text-[var(--color-text-muted)]">{caption}</span>}
+      {!iconOnly && label}
+      {!iconOnly && caption !== undefined && <span className="text-[var(--color-text-muted)]">{caption}</span>}
     </button>
   );
 }
