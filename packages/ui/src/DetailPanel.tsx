@@ -21,7 +21,10 @@ import { IconButton } from "./IconButton";
 import { PanelEdgeTab, PanelEdgeTabProps } from "./PanelEdgeTab";
 import { isSheetViewport } from "./useSheetViewport";
 
-const SHEET_DRAG_THRESHOLD_PX = 32;
+// A measured drag follows the finger from this distance; shorter movements stay taps.
+const SHEET_DRAG_INTENT_PX = 6;
+// Without measured rests, a drag this long steps one rest.
+const SHEET_DRAG_STEP_PX = 32;
 // Controls keep their taps as clicks, so a drag starting on one must not resize the sheet.
 const SHEET_DRAG_IGNORE_SELECTOR = "a[href],button,input,select,textarea,label,summary,[contenteditable]:not([contenteditable='false']),[role='button'],[role='link'],[role='checkbox'],[role='switch'],[role='tab'],[role='menuitem'],[role='slider']";
 // Owns the panel's horizontal margin and the vertical rhythm between sections; see the DetailPanel doc.
@@ -200,8 +203,31 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   const restsAtTitle = isSheet && sheetPosition === "title" && !collapsed;
   // Inside the search layout a full sheet covers the search row, so it needs no search clearance below md.
   const compactSheetHeader = isSheet && (inSearchLayout && fullSheet || !titleInSearch || !sheetFull);
-  // Set while a sheet drag is under way: the sheet follows the finger and settles on release.
-  const [liveHeight, setLiveHeight] = useState<number | null>(null);
+  // Set once when a sheet drag is recognised: it drops the rest transition. Moves write the shell's height per frame without re-rendering the panel.
+  const [dragging, setDragging] = useState(false);
+  const sheetFrameRef = useRef<number | null>(null);
+  const pendingSheetHeightRef = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (sheetFrameRef.current != null) cancelAnimationFrame(sheetFrameRef.current);
+  }, []);
+  const writeSheetHeight = () => {
+    sheetFrameRef.current = null;
+    const shell = panelRef.current?.parentElement;
+    if (shell && pendingSheetHeightRef.current != null) shell.style.height = `${pendingSheetHeightRef.current}px`;
+  };
+  const followSheetDrag = (height: number) => {
+    pendingSheetHeightRef.current = height;
+    if (sheetFrameRef.current == null) sheetFrameRef.current = requestAnimationFrame(writeSheetHeight);
+  };
+  // Drops a pending frame and the inline height, so the shell returns to the CSS rest it settles on.
+  const releaseSheetDrag = () => {
+    if (sheetFrameRef.current != null) cancelAnimationFrame(sheetFrameRef.current);
+    sheetFrameRef.current = null;
+    pendingSheetHeightRef.current = null;
+    const shell = panelRef.current?.parentElement;
+    if (shell) shell.style.height = "";
+    setDragging(false);
+  };
   const grabberRef = useRef<HTMLButtonElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const peekProbeRef = useRef<HTMLDivElement>(null);
@@ -241,32 +267,37 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     if (!drag || drag.pointerId !== event.pointerId || !drag.heights) return;
     const dy = event.clientY - drag.startY;
     if (!drag.dragged) {
-      if (Math.abs(dy) < SHEET_DRAG_THRESHOLD_PX || Math.abs(dy) <= Math.abs(event.clientX - drag.startX)) return;
+      if (Math.abs(dy) < SHEET_DRAG_INTENT_PX || Math.abs(dy) <= Math.abs(event.clientX - drag.startX)) return;
       drag.dragged = true;
+      // Pin the grabbed height before the rest transition is dropped, so the sheet does not jump from its rest.
+      const shell = panelRef.current?.parentElement;
+      if (shell) shell.style.height = `${drag.startHeight}px`;
+      setDragging(true);
     }
-    setLiveHeight(sheetHeightAt(drag.startHeight, drag.startY, event.clientY, drag.heights));
+    followSheetDrag(sheetHeightAt(drag.startHeight, drag.startY, event.clientY, drag.heights));
   };
   const endSheetDrag = (event: PointerEvent<HTMLElement>) => {
     const drag = sheetDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
-    setLiveHeight(null);
-    if (drag.heights) {
-      if (drag.dragged) {
-        setSheetPosition(nearestSheetPosition(sheetHeightAt(drag.startHeight, drag.startY, event.clientY, drag.heights), drag.heights));
-      }
+    if (drag.heights && drag.dragged) {
+      const height = sheetHeightAt(drag.startHeight, drag.startY, event.clientY, drag.heights);
+      releaseSheetDrag();
+      setSheetPosition(nearestSheetPosition(height, drag.heights));
       return;
     }
+    releaseSheetDrag();
+    if (drag.heights) return;
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
     // A mostly horizontal gesture is not a resize.
-    if (Math.abs(dy) < SHEET_DRAG_THRESHOLD_PX || Math.abs(dy) <= Math.abs(dx)) return;
+    if (Math.abs(dy) < SHEET_DRAG_STEP_PX || Math.abs(dy) <= Math.abs(dx)) return;
     // Without measured rests (no layout, e.g. jsdom) a drag moves one rest in its direction; it never closes the sheet.
     drag.dragged = true;
     setSheetPosition((position) => stepSheetPosition(position, dy < 0 ? 1 : -1));
   };
   const clearSheetDrag = () => {
     sheetDragRef.current = null;
-    setLiveHeight(null);
+    releaseSheetDrag();
   };
   const onGrabberClick = () => {
     const dragged = sheetDragRef.current?.dragged ?? false;
@@ -358,7 +389,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
           expanded && (isLeft ? "right-[var(--layout-center-right)]" : "left-[var(--layout-center-left)]"),
           isSheet &&
             "max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:w-auto max-md:pb-[env(safe-area-inset-bottom,0px)] [[data-sheet-viewport]_&]:inset-x-0 [[data-sheet-viewport]_&]:bottom-0 [[data-sheet-viewport]_&]:top-auto [[data-sheet-viewport]_&]:w-auto [[data-sheet-viewport]_&]:pb-[env(safe-area-inset-bottom,0px)]",
-          isSheet && liveHeight == null && "max-md:transition-[height,transform] max-md:duration-200 max-md:ease-out motion-reduce:max-md:transition-none [[data-sheet-viewport]_&]:transition-[height,transform] [[data-sheet-viewport]_&]:duration-200 [[data-sheet-viewport]_&]:ease-out motion-reduce:[[data-sheet-viewport]_&]:transition-none",
+          isSheet && !dragging && "max-md:transition-[height,transform] max-md:duration-200 max-md:ease-out motion-reduce:max-md:transition-none [[data-sheet-viewport]_&]:transition-[height,transform] [[data-sheet-viewport]_&]:duration-200 [[data-sheet-viewport]_&]:ease-out motion-reduce:[[data-sheet-viewport]_&]:transition-none",
           isSheet &&
             (restsAtTitle
               ? "max-md:h-auto [[data-sheet-viewport]_&]:h-auto"
@@ -371,7 +402,6 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
               : "translate-x-[calc(100%+var(--layout-panel-edge))]"),
           collapsed && isSheet && "max-md:translate-x-0 max-md:translate-y-full [[data-sheet-viewport]_&]:translate-x-0 [[data-sheet-viewport]_&]:translate-y-full",
         )}
-        style={liveHeight != null ? { height: liveHeight } : undefined}
       >
         <aside
           aria-labelledby={titleId}
@@ -441,7 +471,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
               <X aria-hidden="true" className="h-4 w-4" />
             </IconButton>
           </header>
-          <div data-panel-content="" className={cn("flex min-h-0 flex-1 flex-col", restsAtTitle && liveHeight == null && "max-md:hidden [[data-sheet-viewport]_&]:hidden")}>
+          <div data-panel-content="" className={cn("flex min-h-0 flex-1 flex-col", restsAtTitle && !dragging && "max-md:hidden [[data-sheet-viewport]_&]:hidden")}>
             {hasCover ? (
               <div className={cn("min-h-0 flex-1 overflow-y-auto", SCROLL_AREA)} data-panel-cover-scroll="">
                 <div className="w-full shrink-0" data-panel-cover="">{cover}</div>

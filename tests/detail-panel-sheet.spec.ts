@@ -36,6 +36,20 @@ test("touch dragging the header raises and lowers the sheet", async ({ page }) =
   await expect(page.getByRole("heading", { name: "Cover demo" })).toBeVisible();
 });
 
+test("a short upward drag moves the sheet before the finger lifts", async ({ page }) => {
+  await page.goto("/?panelCover");
+  const panel = page.locator("[data-detail-panel]");
+  const grabber = (await page.getByRole("button", { name: "Resize panel" }).boundingBox())!;
+  const from = centerOf(grabber);
+  const topBefore = (await panel.boundingBox())!.y;
+
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: from.x, y: from.y - 16 }] });
+  await expect.poll(async () => (await panel.boundingBox())!.y).toBeLessThan(topBefore - 8);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+});
+
 test("a downward drag from peek settles at title-only and keeps the panel open", async ({ page }) => {
   await page.goto("/?panelCover");
   const grabber = page.getByRole("button", { name: "Resize panel" });
