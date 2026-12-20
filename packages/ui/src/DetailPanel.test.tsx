@@ -367,6 +367,15 @@ describe("DetailPanel", () => {
       expect(shell()).toHaveAttribute("data-sheet-position", "full");
     });
 
+    it("toggles on a tap whose finger wandered a few pixels", () => {
+      setup();
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerMove(grabber(), { clientY: 208, isPrimary: true });
+      fireEvent.pointerUp(grabber(), { clientY: 208, isPrimary: true });
+      fireEvent.click(grabber());
+      expect(shell()).toHaveAttribute("data-sheet-position", "full");
+    });
+
     it("steps between rests with the arrow keys and jumps with Home and End", () => {
       setup();
       fireEvent.keyDown(grabber(), { key: "ArrowDown" });

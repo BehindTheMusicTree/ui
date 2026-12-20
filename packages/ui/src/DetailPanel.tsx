@@ -25,6 +25,8 @@ import { isSheetViewport } from "./useSheetViewport";
 const SHEET_DRAG_INTENT_PX = 6;
 // Without measured rests, a drag this long steps one rest.
 const SHEET_DRAG_STEP_PX = 32;
+// A press that wanders less than this is a tap: the sheet springs back and the click still toggles.
+const SHEET_TAP_SLOP_PX = 12;
 // Controls keep their taps as clicks, so a drag starting on one must not resize the sheet.
 const SHEET_DRAG_IGNORE_SELECTOR = "a[href],button,input,select,textarea,label,summary,[contenteditable]:not([contenteditable='false']),[role='button'],[role='link'],[role='checkbox'],[role='switch'],[role='tab'],[role='menuitem'],[role='slider']";
 // Owns the panel's horizontal margin and the vertical rhythm between sections; see the DetailPanel doc.
@@ -49,6 +51,8 @@ type SheetDrag = {
   startY: number;
   startHeight: number;
   dragged: boolean;
+  // Farthest distance the pointer reached from its press; a tap stays within SHEET_TAP_SLOP_PX.
+  travel: number;
   heights: SheetHeights | null;
 };
 const SHEET_POSITIONS = ["title", "peek", "full"] as const;
@@ -247,6 +251,9 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
       full: canvas.clientHeight,
     };
   };
+  const trackSheetTravel = (drag: SheetDrag, event: PointerEvent<HTMLElement>) => {
+    drag.travel = Math.max(drag.travel, Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY));
+  };
   const startSheetDrag = (event: PointerEvent<HTMLElement>) => {
     // Any press drops an origin left by an earlier one, so its pointerup cannot resize the sheet.
     sheetDragRef.current = null;
@@ -259,12 +266,14 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
       startY: event.clientY,
       startHeight: panelRef.current?.parentElement?.getBoundingClientRect().height ?? 0,
       dragged: false,
+      travel: 0,
       heights: measureSheetHeights(),
     };
   };
   const onSheetDragMove = (event: PointerEvent<HTMLElement>) => {
     const drag = sheetDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId || !drag.heights) return;
+    trackSheetTravel(drag, event);
     const dy = event.clientY - drag.startY;
     if (!drag.dragged) {
       if (Math.abs(dy) < SHEET_DRAG_INTENT_PX || Math.abs(dy) <= Math.abs(event.clientX - drag.startX)) return;
@@ -279,6 +288,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   const endSheetDrag = (event: PointerEvent<HTMLElement>) => {
     const drag = sheetDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
+    trackSheetTravel(drag, event);
     if (drag.heights && drag.dragged) {
       const height = sheetHeightAt(drag.startHeight, drag.startY, event.clientY, drag.heights);
       releaseSheetDrag();
@@ -292,7 +302,6 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     // A mostly horizontal gesture is not a resize.
     if (Math.abs(dy) < SHEET_DRAG_STEP_PX || Math.abs(dy) <= Math.abs(dx)) return;
     // Without measured rests (no layout, e.g. jsdom) a drag moves one rest in its direction; it never closes the sheet.
-    drag.dragged = true;
     setSheetPosition((position) => stepSheetPosition(position, dy < 0 ? 1 : -1));
   };
   const clearSheetDrag = () => {
@@ -300,7 +309,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     releaseSheetDrag();
   };
   const onGrabberClick = () => {
-    const dragged = sheetDragRef.current?.dragged ?? false;
+    const dragged = (sheetDragRef.current?.travel ?? 0) > SHEET_TAP_SLOP_PX;
     sheetDragRef.current = null;
     if (!dragged) setSheetPosition((position) => (position === "peek" ? "full" : "peek"));
   };
