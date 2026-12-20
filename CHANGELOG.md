@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.35.0](https://github.com/BehindTheMusicTree/ui/compare/v0.34.2...v0.35.0) (2026-12-20)
+
+
+### Features
+
+* **ui:** add compact ActionButton variant below md ([#125](https://github.com/BehindTheMusicTree/ui/issues/125)) ([2c6f41b](https://github.com/BehindTheMusicTree/ui/commit/2c6f41bb1fd3e9fd42c37bc38d0985e36b493645))
+
 ## [0.34.2](https://github.com/BehindTheMusicTree/ui/compare/v0.34.1...v0.34.2) (2026-12-20)
 
 
