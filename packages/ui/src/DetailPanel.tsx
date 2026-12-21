@@ -28,6 +28,8 @@ const SHEET_DRAG_INTENT_PX = 6;
 const SHEET_DRAG_STEP_PX = 32;
 // A press that wanders less than this is a tap: the sheet springs back and the click still toggles.
 const SHEET_TAP_SLOP_PX = 12;
+// Longer than the rest transition (duration-200), so a release that moves no height still clears the marker.
+const SHEET_RESIZE_SETTLE_FALLBACK_MS = 300;
 // Controls keep their taps as clicks, so a drag starting on one must not resize the sheet.
 const SHEET_DRAG_IGNORE_SELECTOR = "a[href],button,input,select,textarea,label,summary,[contenteditable]:not([contenteditable='false']),[role='button'],[role='link'],[role='checkbox'],[role='switch'],[role='tab'],[role='menuitem'],[role='slider']";
 // Owns the panel's horizontal margin and the vertical rhythm between sections; see the DetailPanel doc.
@@ -220,8 +222,41 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   const [dragging, setDragging] = useState(false);
   const sheetFrameRef = useRef<number | null>(null);
   const pendingSheetHeightRef = useRef<number | null>(null);
+  // While a resize runs and until its rest transition ends, the shell carries data-sheet-resizing so
+  // useObscuredInset does not measure every frame. The marker is set by the drag, cleared by settleSheetResize.
+  const sheetResizeRef = useRef<{ shell: HTMLElement; cancelSettle?: () => void } | null>(null);
+  const endSheetResize = () => {
+    const resize = sheetResizeRef.current;
+    if (!resize) return;
+    resize.cancelSettle?.();
+    resize.shell.removeAttribute("data-sheet-resizing");
+    sheetResizeRef.current = null;
+  };
+  const beginSheetResize = () => {
+    endSheetResize();
+    const shell = panelRef.current?.parentElement;
+    if (!shell) return;
+    shell.setAttribute("data-sheet-resizing", "");
+    sheetResizeRef.current = { shell };
+  };
+  const settleSheetResize = () => {
+    const resize = sheetResizeRef.current;
+    if (!resize || resize.cancelSettle) return;
+    const { shell } = resize;
+    // The fallback covers a release that changes no height (no transitionend) and reduced motion.
+    const onTransitionEnd = (event: TransitionEvent) => {
+      if (event.target === shell && event.propertyName === "height") endSheetResize();
+    };
+    const timer = window.setTimeout(endSheetResize, SHEET_RESIZE_SETTLE_FALLBACK_MS);
+    shell.addEventListener("transitionend", onTransitionEnd);
+    resize.cancelSettle = () => {
+      window.clearTimeout(timer);
+      shell.removeEventListener("transitionend", onTransitionEnd);
+    };
+  };
   useEffect(() => () => {
     if (sheetFrameRef.current != null) cancelAnimationFrame(sheetFrameRef.current);
+    endSheetResize();
   }, []);
   const writeSheetHeight = () => {
     sheetFrameRef.current = null;
@@ -240,6 +275,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     const shell = panelRef.current?.parentElement;
     if (shell) shell.style.height = "";
     setDragging(false);
+    settleSheetResize();
   };
   const grabberRef = useRef<HTMLButtonElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -290,6 +326,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
       // Pin the grabbed height before the rest transition is dropped, so the sheet does not jump from its rest.
       const shell = panelRef.current?.parentElement;
       if (shell) shell.style.height = `${drag.startHeight}px`;
+      beginSheetResize();
       setDragging(true);
     }
     followSheetDrag(sheetHeightAt(drag.startHeight, drag.startY, event.clientY, drag.heights));

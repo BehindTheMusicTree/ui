@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { useRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useObscuredInset } from "./useObscuredInset";
@@ -118,6 +118,19 @@ describe("useObscuredInset", () => {
   it("reports nothing while collapsed even with a host CSS edge", () => {
     render(<Probe edge="left" data={{ collapsed: "true" }} panel={rect({ right: 600 })} canvas={canvas} />);
     expect(screen.getByRole("status")).toHaveTextContent("{}");
+  });
+
+  it("holds the inset during a sheet resize and measures the settled rest once after it", async () => {
+    sheetViewport = true;
+    const { rerender } = render(<Probe data={{ side: "left", collapsed: "false", sheet: "true" }} panel={rect({ top: 480, bottom: 800 })} canvas={canvas} />);
+    expect(screen.getByRole("status")).toHaveTextContent('{"bottom":320}');
+
+    rerender(<Probe data={{ side: "left", collapsed: "false", sheet: "true", "sheet-resizing": "" }} panel={rect({ top: 300, bottom: 800 })} canvas={canvas} />);
+    act(() => measureResize());
+    expect(screen.getByRole("status")).toHaveTextContent('{"bottom":320}');
+
+    rerender(<Probe data={{ side: "left", collapsed: "false", sheet: "true" }} panel={rect({ top: 300, bottom: 800 })} canvas={canvas} />);
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent('{"bottom":500}'));
   });
 
   it("reports nothing while collapsed", () => {
