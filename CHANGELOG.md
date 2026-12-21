@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.38.0](https://github.com/BehindTheMusicTree/ui/compare/v0.37.0...v0.38.0) (2026-12-21)
+
+
+### Features
+
+* **detail-panel:** add a hairline under the header ([#134](https://github.com/BehindTheMusicTree/ui/issues/134)) ([6e2327b](https://github.com/BehindTheMusicTree/ui/commit/6e2327b9fc8c926b4b88e7e0ef0e5432a2b6c1a5))
+
 ## [0.37.0](https://github.com/BehindTheMusicTree/ui/compare/v0.36.0...v0.37.0) (2026-12-21)
 
 

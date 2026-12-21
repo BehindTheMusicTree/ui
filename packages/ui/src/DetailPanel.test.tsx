@@ -164,6 +164,11 @@ describe("DetailPanel", () => {
       expect(screen.getByRole("heading", { name: "Rock" })).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:sr-only");
     });
 
+    it("draws no hairline under the header floating over the cover on desktop", () => {
+      setup({ titleInSearch: true, cover: <img src="/cover.jpg" alt="Rock cover" /> });
+      expect(screen.getByRole("banner")).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:border-b-0");
+    });
+
     it("keeps the normal header when there is no floating search", () => {
       setup({ cover: <img src="/cover.jpg" alt="Rock cover" /> });
       expect(screen.getByRole("banner")).not.toHaveClass("absolute");
@@ -195,6 +200,11 @@ describe("DetailPanel", () => {
   it("makes the panel inert while collapsed", () => {
     setup({ collapsed: true });
     expect(screen.getByLabelText("Rock", { selector: "aside" })).toHaveAttribute("inert");
+  });
+
+  it("draws a hairline under the header", () => {
+    setup();
+    expect(screen.getByRole("banner")).toHaveClass("border-b", "border-[var(--color-border)]");
   });
 
   it("applies the header accent", () => {

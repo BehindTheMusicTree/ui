@@ -506,7 +506,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
             onPointerCancel={isSheet ? clearSheetDrag : undefined}
             style={overlayHeader ? overlayAccentStyle : accentStyle}
             className={cn(
-              "flex shrink-0 items-center gap-2 px-panel-x pb-2 pt-4",
+              "flex shrink-0 items-center gap-2 border-b border-[var(--color-border)] px-panel-x pb-2 pt-4",
               compactSheetHeader && "max-md:py-1 [[data-sheet-viewport]_&]:py-1",
               // Overlaps the grabber by a pixel: two same-colored boxes meeting at a fractional offset can leave a light seam.
               isSheet && "max-md:-mt-px [[data-sheet-viewport]_&]:-mt-px",
@@ -516,6 +516,8 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
               // A peeking mobile sheet sits below the search field, so only taller panels need to clear it.
               titleInSearch && (compactSheetHeader ? "md:pt-search-clear" : "pt-search-clear"),
               overlayHeader && "md:[&:not([data-sheet-viewport]_*)]:pointer-events-none md:[&:not([data-sheet-viewport]_*)]:absolute md:[&:not([data-sheet-viewport]_*)]:inset-x-0 md:[&:not([data-sheet-viewport]_*)]:top-0 md:[&:not([data-sheet-viewport]_*)]:z-20 md:[&:not([data-sheet-viewport]_*)]:[&>*]:pointer-events-auto",
+              // Over a cover at md the header floats on the image, so no rule is drawn across it.
+              overlayHeader && "md:[&:not([data-sheet-viewport]_*)]:border-b-0",
               overlayHeader && "max-md:bg-[var(--panel-header-bg)] max-md:text-[var(--panel-header-fg)] [[data-sheet-viewport]_&]:bg-[var(--panel-header-bg)] [[data-sheet-viewport]_&]:text-[var(--panel-header-fg)]",
               headerClassName,
             )}
