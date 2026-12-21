@@ -341,6 +341,10 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     endSheetDrag(event);
     if (sheetDragRef.current?.pointerId === event.pointerId) sheetDragRef.current = null;
   };
+  const onBodyPointerUp = (event: PointerEvent<HTMLElement>) => {
+    endSheetDrag(event);
+    if (sheetDragRef.current?.pointerId === event.pointerId) sheetDragRef.current = null;
+  };
   // Only where the panel is a sheet: elsewhere the header is not a drag handle, so a drag must not resize the panel.
   const onHeaderPointerDown = (event: PointerEvent<HTMLElement>) => {
     const control = event.target instanceof Element ? event.target.closest(SHEET_DRAG_IGNORE_SELECTOR) : null;
@@ -354,7 +358,8 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   const bodyLock = bodyDragsSheet ? "max-md:overflow-hidden [[data-sheet-viewport]_&]:overflow-hidden" : undefined;
   const onBodyPointerDown = (event: PointerEvent<HTMLElement>) => {
     const inPanel = event.target instanceof Node && event.currentTarget.contains(event.target);
-    if (!bodyDragsSheet || !inPanel || !isSheetViewport(event.currentTarget)) {
+    // A mouse drag over body text must keep native selection, so only touch and pen move the sheet from the body.
+    if (!bodyDragsSheet || !inPanel || event.pointerType === "mouse" || !isSheetViewport(event.currentTarget)) {
       sheetDragRef.current = null;
       return;
     }
@@ -543,7 +548,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
             className={cn("flex min-h-0 flex-1 flex-col", restsAtTitle && !dragging && "max-md:hidden [[data-sheet-viewport]_&]:hidden", bodyDragsSheet && "max-md:touch-none [[data-sheet-viewport]_&]:touch-none")}
             onPointerDown={onBodyPointerDown}
             onPointerMove={onSheetDragMove}
-            onPointerUp={endSheetDrag}
+            onPointerUp={onBodyPointerUp}
             onPointerCancel={clearSheetDrag}
           >
             {hasCover ? (

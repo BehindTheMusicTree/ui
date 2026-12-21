@@ -847,6 +847,22 @@ describe("sheet body drag", () => {
     expect(bodyWrapper()).not.toHaveClass("max-md:overflow-hidden");
   });
 
+  it("does not resize from a pointerup on the body after a finished body drag", () => {
+    setup();
+    bodyDrag(200, 500);
+    expect(shell()).toHaveAttribute("data-sheet-position", "title");
+    fireEvent.pointerUp(body(), { clientY: 150, isPrimary: true });
+    expect(shell()).toHaveAttribute("data-sheet-position", "title");
+  });
+
+  it("leaves peek on a mouse drag of the body", () => {
+    setup();
+    fireEvent.pointerDown(body(), { clientY: 500, isPrimary: true, pointerType: "mouse" });
+    fireEvent.pointerMove(body(), { clientY: 150, isPrimary: true, pointerType: "mouse" });
+    fireEvent.pointerUp(body(), { clientY: 150, isPrimary: true, pointerType: "mouse" });
+    expect(shell()).toHaveAttribute("data-sheet-position", "peek");
+  });
+
   it("ignores body drags outside a sheet viewport", () => {
     sheetViewport = false;
     setup();
