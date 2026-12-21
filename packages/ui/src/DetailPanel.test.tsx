@@ -712,12 +712,14 @@ describe("DetailPanel", () => {
   it("groups header actions and Close on one row with the colors and disk size set", () => {
     setup({
       headerActions: <button type="button">Act</button>,
-      headerActionGroup: { surface: "rgb(1, 2, 3)", foreground: "rgb(4, 5, 6)", gap: "5px" },
+      headerActionGroup: { surface: "rgb(1, 2, 3)", foreground: "rgb(4, 5, 6)", gap: "15px" },
     });
     const close = screen.getByRole("button", { name: "Close" });
     const group = close.parentElement;
     expect(screen.getByRole("button", { name: "Act" }).parentElement).toBe(group);
-    expect(group).toHaveStyle({ "--action-button-surface": "rgb(1, 2, 3)", "--action-button-disk": "calc(var(--layout-touch-target) - 5px)" });
+    expect(group).toHaveStyle({ "--action-button-surface": "rgb(1, 2, 3)", "--action-button-disk": "2rem" });
+    expect(group?.style.gap).toBe("calc(15px - var(--layout-touch-target) + var(--action-button-disk))");
+    expect(group?.style.marginRight).toBe("calc(15px - (var(--layout-touch-target) - var(--action-button-disk)) / 2 - var(--layout-panel-pad-x))");
     expect(group).toHaveAttribute("data-action-circle-group");
     expect(close).toHaveClass("group", "[[data-action-circle-group]_&]:h-[var(--layout-touch-target)]");
     expect(close).not.toHaveClass("max-md:translate-x-1");

@@ -109,8 +109,9 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   /** Extra header controls, rendered between the title and the close button. */
   headerActions?: ReactNode;
   /**
-   * Groups the header actions and Close as circles on one row: `surface` and `foreground` color them, and `gap` is the
-   * visible space between them. Coarse pointers keep a 44px target per control.
+   * Groups the header actions and Close as circles on one row: `surface` and `foreground` color them. `gap` is the
+   * visible space between circles and between Close and the panel's right edge; circles are 32px. Coarse pointers keep
+   * a 44px target per control, which the group spaces out and pulls into the header padding to keep that visible gap.
    */
   headerActionGroup?: { surface: string; foreground: string; gap: string };
   /** Header controls rendered before the title (e.g. a "previous" button). */
@@ -391,7 +392,9 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     ? ({
         "--action-button-surface": headerActionGroup.surface,
         "--action-button-fg": headerActionGroup.foreground,
-        "--action-button-disk": `calc(var(--layout-touch-target) - ${headerActionGroup.gap})`,
+        "--action-button-disk": "2rem",
+        gap: `calc(${headerActionGroup.gap} - var(--layout-touch-target) + var(--action-button-disk))`,
+        marginRight: `calc(${headerActionGroup.gap} - (var(--layout-touch-target) - var(--action-button-disk)) / 2 - var(--layout-panel-pad-x))`,
       } as CSSProperties)
     : undefined;
 
