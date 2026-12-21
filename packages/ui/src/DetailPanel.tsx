@@ -258,6 +258,10 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     if (sheetFrameRef.current != null) cancelAnimationFrame(sheetFrameRef.current);
     endSheetResize();
   }, []);
+  // A host can leave sheet mode mid-drag, which unmounts the grabber and its pointer end: the marker must not outlive it.
+  useEffect(() => {
+    if (!isSheet) endSheetResize();
+  }, [isSheet]);
   const writeSheetHeight = () => {
     sheetFrameRef.current = null;
     const shell = panelRef.current?.parentElement;

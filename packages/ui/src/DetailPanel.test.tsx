@@ -317,6 +317,24 @@ describe("DetailPanel", () => {
       }
     });
 
+    it("clears the marker when the host expands the panel mid-drag", () => {
+      const onClose = vi.fn();
+      const view = render(
+        <DetailPanel title="Rock" onClose={onClose}>
+          <p>body</p>
+        </DetailPanel>,
+      );
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerMove(grabber(), { clientY: 500, isPrimary: true });
+      expect(shell()).toHaveAttribute("data-sheet-resizing");
+      view.rerender(
+        <DetailPanel title="Rock" onClose={onClose} expanded>
+          <p>body</p>
+        </DetailPanel>,
+      );
+      expect(shell()).not.toHaveAttribute("data-sheet-resizing");
+    });
+
     it("leaves a tap without a drag unmarked", () => {
       setup();
       fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
