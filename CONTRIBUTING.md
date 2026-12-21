@@ -3,7 +3,7 @@
 Thank you for your interest in contributing to `@behindthemusictree/ui`!
 
 This package is consumed by `@behindthemusictree/app-kit` (and, through it, transitively by
-`grow-the-music-tree-frontend` and `hear-the-music-tree-frontend`). Changes here have a wide blast
+`grow-the-music-tree-frontend`). Changes here have a wide blast
 radius, so please keep that in mind.
 
 ## Table of Contents
