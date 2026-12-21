@@ -258,9 +258,13 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     if (sheetFrameRef.current != null) cancelAnimationFrame(sheetFrameRef.current);
     endSheetResize();
   }, []);
-  // A host can leave sheet mode mid-drag, which unmounts the grabber and its pointer end: the marker must not outlive it.
+  // A host can leave sheet mode mid-drag, which unmounts the grabber and its pointer end: the drag must not outlive it,
+  // or the pinned height would stay inline on the expanded shell.
   useEffect(() => {
-    if (!isSheet) endSheetResize();
+    if (isSheet) return;
+    endSheetResize();
+    sheetDragRef.current = null;
+    releaseSheetDrag();
   }, [isSheet]);
   const writeSheetHeight = () => {
     sheetFrameRef.current = null;

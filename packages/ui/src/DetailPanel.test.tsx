@@ -333,6 +333,7 @@ describe("DetailPanel", () => {
         </DetailPanel>,
       );
       expect(shell()).not.toHaveAttribute("data-sheet-resizing");
+      expect(shell().style.height).toBe("");
     });
 
     it("leaves a tap without a drag unmarked", () => {
