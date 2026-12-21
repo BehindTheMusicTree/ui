@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.37.0](https://github.com/BehindTheMusicTree/ui/compare/v0.36.0...v0.37.0) (2026-12-21)
+
+
+### Features
+
+* **detail-panel:** share header action circles with Close and Expand ([#130](https://github.com/BehindTheMusicTree/ui/issues/130)) ([21030df](https://github.com/BehindTheMusicTree/ui/commit/21030dffa4bbec09cf995506f7ea68b20f807989))
+
 ## [0.36.0](https://github.com/BehindTheMusicTree/ui/compare/v0.35.0...v0.36.0) (2026-12-20)
 
 
