@@ -1,6 +1,7 @@
 "use client";
 
 import { Children, type MouseEventHandler, type ReactNode } from "react";
+import { ACTION_DISK_CLASS, ACTION_DISK_COMPACT_CLASS, ACTION_GLYPH_COMPACT_CLASS, ActionCircleButton } from "./ActionCircleButton";
 import { cn } from "./class-name";
 import { PANEL_LABEL_CLASS, PANEL_LABEL_CONTENT_GAP_CLASS } from "./panel-label";
 
@@ -20,6 +21,9 @@ export type ActionButtonProps = {
 };
 
 export function ActionButton({ icon, label, caption, onClick, disabled, title, compact = false, iconOnly = false, "aria-label": ariaLabel }: ActionButtonProps) {
+  if (iconOnly && compact) {
+    return <ActionCircleButton icon={icon} aria-label={ariaLabel ?? label} title={title} disabled={disabled} onClick={onClick} />;
+  }
   return (
     <button
       type="button"
@@ -28,19 +32,19 @@ export function ActionButton({ icon, label, caption, onClick, disabled, title, c
       aria-label={ariaLabel ?? (iconOnly ? label : undefined)}
       onClick={onClick}
       className={cn(
-        "group flex flex-col items-center gap-1 text-center text-xs text-[var(--color-text)] focus-visible:outline-none disabled:opacity-50",
-        compact && iconOnly && "max-md:w-auto [@media(pointer:coarse)]:min-h-[var(--layout-touch-target)] [@media(pointer:coarse)]:min-w-[var(--layout-touch-target)]",
+        "group flex flex-col items-center gap-1 text-center text-xs text-[var(--action-button-fg,var(--color-text))] focus-visible:outline-none disabled:opacity-50",
+        compact && iconOnly && "max-md:w-auto justify-center [@media(pointer:coarse)]:min-h-[var(--layout-touch-target)] [@media(pointer:coarse)]:min-w-[var(--layout-touch-target)]",
         compact && !iconOnly && "w-16 max-md:w-14 [@media(pointer:coarse)]:min-h-[var(--layout-touch-target)] [@media(pointer:coarse)]:min-w-[var(--layout-touch-target)]",
         !compact && "w-16",
       )}
     >
       <span
         className={cn(
-          "flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-surface-muted)] transition-colors group-enabled:group-hover:bg-[var(--color-border)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--color-focus-ring)]",
-          compact && "max-md:h-6 max-md:w-6",
+          ACTION_DISK_CLASS,
+          compact && ACTION_DISK_COMPACT_CLASS,
         )}
       >
-        {compact ? <span className="flex items-center justify-center max-md:scale-[.65]">{icon}</span> : icon}
+        {compact ? <span className={ACTION_GLYPH_COMPACT_CLASS}>{icon}</span> : icon}
       </span>
       {!iconOnly && label}
       {!iconOnly && caption !== undefined && <span className="text-[var(--color-text-muted)]">{caption}</span>}

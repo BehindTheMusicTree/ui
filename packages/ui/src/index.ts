@@ -18,6 +18,7 @@ export * from "./label-layout";
 export * from "./label-halo";
 export * from "./PanelEdgeTab";
 export * from "./ActionBand";
+export { ActionCircleButton, type ActionCircleButtonProps } from "./ActionCircleButton";
 export * from "./panel-label";
 export * from "./PanelBleed";
 export * from "./PanelStack";
