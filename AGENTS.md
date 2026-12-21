@@ -1,8 +1,8 @@
 # Project guidance
 
 `@behindthemusictree/ui` provides generic, styled React primitives without
-business logic. It owns primitive sizing, touch targets and focus rings; app-kit-ui,
-Grow and Hear consume it. Source lives in `packages/ui/src`.
+business logic. It owns primitive sizing, touch targets and focus rings; app-kit-ui and
+Grow consume it. Source lives in `packages/ui/src`.
 
 Use the `@behindthemusictree/brand` tokens for colors, spacing and radii. Keep
 authentication, transport and domain-specific behavior in the appropriate
