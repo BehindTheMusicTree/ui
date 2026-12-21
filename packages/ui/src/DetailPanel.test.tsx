@@ -291,6 +291,58 @@ describe("DetailPanel", () => {
       fireEvent.pointerUp(grabber(), { clientY: to, isPrimary: true });
     }
 
+    it("marks the shell while a drag runs and clears the marker when the rest transition ends", () => {
+      setup();
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerMove(grabber(), { clientY: 500, isPrimary: true });
+      expect(shell()).toHaveAttribute("data-sheet-resizing");
+      fireEvent.pointerUp(grabber(), { clientY: 500, isPrimary: true });
+      expect(shell()).toHaveAttribute("data-sheet-resizing");
+      const end = new Event("transitionend", { bubbles: true });
+      Object.defineProperty(end, "propertyName", { value: "height" });
+      fireEvent(shell(), end);
+      expect(shell()).not.toHaveAttribute("data-sheet-resizing");
+    });
+
+    it("clears the marker after the fallback when the release moves no height", () => {
+      vi.useFakeTimers();
+      try {
+        setup();
+        drag(200, 500);
+        expect(shell()).toHaveAttribute("data-sheet-resizing");
+        vi.advanceTimersByTime(300);
+        expect(shell()).not.toHaveAttribute("data-sheet-resizing");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("clears the marker when the host expands the panel mid-drag", () => {
+      const onClose = vi.fn();
+      const view = render(
+        <DetailPanel title="Rock" onClose={onClose}>
+          <p>body</p>
+        </DetailPanel>,
+      );
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerMove(grabber(), { clientY: 500, isPrimary: true });
+      expect(shell()).toHaveAttribute("data-sheet-resizing");
+      view.rerender(
+        <DetailPanel title="Rock" onClose={onClose} expanded>
+          <p>body</p>
+        </DetailPanel>,
+      );
+      expect(shell()).not.toHaveAttribute("data-sheet-resizing");
+      expect(shell().style.height).toBe("");
+    });
+
+    it("leaves a tap without a drag unmarked", () => {
+      setup();
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerUp(grabber(), { clientY: 200, isPrimary: true });
+      expect(shell()).not.toHaveAttribute("data-sheet-resizing");
+    });
+
     it("settles at title-only on a downward drag from peek, and keeps the panel open", () => {
       const { onClose } = setup();
       drag(200, 500);

@@ -46,6 +46,8 @@ export function useObscuredInset(ref: RefObject<HTMLElement | null>): ObscuredIn
     const panel = ref.current;
     if (!panel) return;
     const update = () => {
+      // A sheet resize writes the panel's height every frame; its settled rest is measured once the marker is removed.
+      if (panel.hasAttribute("data-sheet-resizing")) return;
       const next = measure(panel);
       setInset((current) => (sameInset(current, next) ? current : next));
     };
@@ -55,7 +57,7 @@ export function useObscuredInset(ref: RefObject<HTMLElement | null>): ObscuredIn
     observer.observe(panel);
     if (panel.offsetParent) observer.observe(panel.offsetParent);
     const mutations = new MutationObserver(update);
-    mutations.observe(panel, { attributes: true, attributeFilter: ["data-collapsed", "data-sheet", "data-side"] });
+    mutations.observe(panel, { attributes: true, attributeFilter: ["data-collapsed", "data-sheet", "data-side", "data-sheet-resizing"] });
     // Un-collapsing only changes a transform: the attribute change measures the panel still off-screen.
     panel.addEventListener("transitionend", update);
     return () => {

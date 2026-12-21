@@ -74,5 +74,7 @@ panel placement through responsive CSS, set `--detail-panel-obscured-edge` to `l
 or `bottom` in those same rules (on the panel or an ancestor). The hook then measures the
 actual panel rectangle against that edge, including expanded panels. Collapsed panels
 still report no inset. Leave the property unset to retain the standard responsive layout.
+
+While a sheet is dragged, the hook keeps the inset from before the drag; it measures the settled rest once the resize ends.
 Invalid nonempty values throw. Insets update when the panel or its canvas resizes and when
 panel transitions finish.
