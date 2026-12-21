@@ -52,7 +52,7 @@ describe("ActionBand", () => {
     const button = screen.getByRole("button", { name: "Share" });
     expect(button).toHaveClass("max-md:w-14", "[@media(pointer:coarse)]:min-h-[var(--layout-touch-target)]", "[@media(pointer:coarse)]:min-w-[var(--layout-touch-target)]");
     const circle = button.querySelector("span");
-    expect(circle).toHaveClass("h-10", "w-10", "max-md:h-6", "max-md:w-6");
+    expect(circle).toHaveClass("h-10", "w-10", "max-md:h-[var(--action-button-disk,1.5rem)]", "max-md:w-[var(--action-button-disk,1.5rem)]");
     expect(circle?.firstElementChild).toHaveClass("max-md:scale-[.65]");
     expect(circle?.firstElementChild?.firstElementChild?.tagName).toBe("svg");
   });
@@ -67,7 +67,7 @@ describe("ActionBand", () => {
     expect(button).toHaveTextContent("");
     expect(button).toHaveClass("max-md:w-auto", "[@media(pointer:coarse)]:min-w-[var(--layout-touch-target)]");
     expect(button).not.toHaveClass("max-md:w-14");
-    expect(button.querySelector("span")).toHaveClass("max-md:h-6", "max-md:w-6");
+    expect(button.querySelector("span")).toHaveClass("max-md:h-[var(--action-button-disk,1.5rem)]", "max-md:w-[var(--action-button-disk,1.5rem)]");
   });
 
   it("keeps a disabled button visible and inert", () => {

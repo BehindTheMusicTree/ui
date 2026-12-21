@@ -707,6 +707,18 @@ describe("DetailPanel", () => {
       expect(screen.getByText("side").parentElement).toHaveClass("px-panel-x", "gap-panel-gap");
     });
   });
+
+  it("groups header actions and Close on one row with the colors and disk size set", () => {
+    setup({
+      headerActions: <button type="button">Act</button>,
+      headerActionGroup: { surface: "rgb(1, 2, 3)", foreground: "rgb(4, 5, 6)", gap: "5px" },
+    });
+    const close = screen.getByRole("button", { name: "Close" });
+    const group = close.parentElement;
+    expect(screen.getByRole("button", { name: "Act" }).parentElement).toBe(group);
+    expect(group).toHaveStyle({ "--action-button-surface": "rgb(1, 2, 3)", "--action-button-disk": "calc(var(--layout-touch-target) - 5px)" });
+    expect(close).toHaveClass("rounded-full", "[&>svg]:relative");
+  });
 });
 
 describe("PanelBleed", () => {

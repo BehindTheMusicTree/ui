@@ -28,16 +28,16 @@ export function ActionButton({ icon, label, caption, onClick, disabled, title, c
       aria-label={ariaLabel ?? (iconOnly ? label : undefined)}
       onClick={onClick}
       className={cn(
-        "group flex flex-col items-center gap-1 text-center text-xs text-[var(--color-text)] focus-visible:outline-none disabled:opacity-50",
-        compact && iconOnly && "max-md:w-auto [@media(pointer:coarse)]:min-h-[var(--layout-touch-target)] [@media(pointer:coarse)]:min-w-[var(--layout-touch-target)]",
+        "group flex flex-col items-center gap-1 text-center text-xs text-[var(--action-button-fg,var(--color-text))] focus-visible:outline-none disabled:opacity-50",
+        compact && iconOnly && "max-md:w-auto justify-center [@media(pointer:coarse)]:min-h-[var(--layout-touch-target)] [@media(pointer:coarse)]:min-w-[var(--layout-touch-target)]",
         compact && !iconOnly && "w-16 max-md:w-14 [@media(pointer:coarse)]:min-h-[var(--layout-touch-target)] [@media(pointer:coarse)]:min-w-[var(--layout-touch-target)]",
         !compact && "w-16",
       )}
     >
       <span
         className={cn(
-          "flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-surface-muted)] transition-colors group-enabled:group-hover:bg-[var(--color-border)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--color-focus-ring)]",
-          compact && "max-md:h-6 max-md:w-6",
+          "flex h-10 w-10 items-center justify-center rounded-full bg-[var(--action-button-surface,var(--color-surface-muted))] transition-colors group-enabled:group-hover:bg-[var(--color-border)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--color-focus-ring)]",
+          compact && "max-md:h-[var(--action-button-disk,1.5rem)] max-md:w-[var(--action-button-disk,1.5rem)]",
         )}
       >
         {compact ? <span className="flex items-center justify-center max-md:scale-[.65]">{icon}</span> : icon}

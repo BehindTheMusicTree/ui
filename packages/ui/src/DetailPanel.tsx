@@ -99,6 +99,9 @@ export const DetailPanelSearchLayout = forwardRef<HTMLDivElement, ComponentProps
   );
 });
 
+// Close becomes a 44px coarse target whose visible disk is the group size, so the circles keep their spacing.
+export const GROUPED_HEADER_BUTTON_CLASS = "relative rounded-full text-[var(--action-button-fg)] bg-[var(--action-button-surface)] [&>svg]:relative [@media(pointer:coarse)]:before:absolute [@media(pointer:coarse)]:before:inset-[calc((var(--layout-touch-target)-var(--action-button-disk))/2)] [@media(pointer:coarse)]:before:rounded-full [@media(pointer:coarse)]:before:bg-[var(--action-button-surface)] [@media(pointer:coarse)]:before:content-['']";
+
 export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   title: ReactNode;
   onClose: () => void;
@@ -107,6 +110,11 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   collapsed?: boolean;
   /** Extra header controls, rendered between the title and the close button. */
   headerActions?: ReactNode;
+  /**
+   * Groups the header actions and Close as circles on one row: `surface` and `foreground` color them, and `gap` is the
+   * visible space between them. Coarse pointers keep a 44px target per control.
+   */
+  headerActionGroup?: { surface: string; foreground: string; gap: string };
   /** Header controls rendered before the title (e.g. a "previous" button). */
   headerStart?: ReactNode;
   /** Header colors, for content that tints the header (e.g. a genre's fill). */
@@ -166,6 +174,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     side = "left",
     collapsed = false,
     headerActions,
+    headerActionGroup,
     headerStart,
     headerAccent,
     titleInSearch = false,
@@ -360,6 +369,28 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     ? ({ "--panel-header-bg": headerAccent.background, "--panel-header-fg": headerAccent.color } as CSSProperties)
     : undefined;
 
+  const closeButton = (
+    <IconButton
+      aria-label="Close"
+      onClick={onClose}
+      className={cn(
+        isSheet && !headerActionGroup && "max-md:translate-x-1 [[data-sheet-viewport]_&]:translate-x-1",
+        titleInSearch && "md:[&:not([data-sheet-viewport]_*)]:hidden",
+        headerActionGroup && GROUPED_HEADER_BUTTON_CLASS,
+      )}
+      style={accentStyle && { color: "inherit" }}
+    >
+      <X aria-hidden="true" className="h-4 w-4" />
+    </IconButton>
+  );
+  const actionGroupStyle = headerActionGroup
+    ? ({
+        "--action-button-surface": headerActionGroup.surface,
+        "--action-button-fg": headerActionGroup.foreground,
+        "--action-button-disk": `calc(var(--layout-touch-target) - ${headerActionGroup.gap})`,
+      } as CSSProperties)
+    : undefined;
+
   const body = hasAside ? (
     <div
       className={cn(
@@ -470,15 +501,17 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
             <h2 id={titleId} className={cn("min-w-0 flex-1 break-words text-title", titleInSearch && "md:[&:not([data-sheet-viewport]_*)]:sr-only")}>
               {title}
             </h2>
-            {headerActions}
-            <IconButton
-              aria-label="Close"
-              onClick={onClose}
-              className={cn(isSheet && "max-md:translate-x-1 [[data-sheet-viewport]_&]:translate-x-1", titleInSearch && "md:[&:not([data-sheet-viewport]_*)]:hidden")}
-              style={accentStyle && { color: "inherit" }}
-            >
-              <X aria-hidden="true" className="h-4 w-4" />
-            </IconButton>
+            {headerActionGroup ? (
+              <div className="flex shrink-0 items-center" style={actionGroupStyle}>
+                {headerActions}
+                {closeButton}
+              </div>
+            ) : (
+              <>
+                {headerActions}
+                {closeButton}
+              </>
+            )}
           </header>
           <div data-panel-content="" className={cn("flex min-h-0 flex-1 flex-col", restsAtTitle && !dragging && "max-md:hidden [[data-sheet-viewport]_&]:hidden")}>
             {hasCover ? (
