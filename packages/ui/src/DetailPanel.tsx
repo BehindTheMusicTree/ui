@@ -263,12 +263,13 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   const trackSheetTravel = (drag: SheetDrag, event: PointerEvent<HTMLElement>) => {
     drag.travel = Math.max(drag.travel, Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY));
   };
-  const startSheetDrag = (event: PointerEvent<HTMLElement>) => {
+  // Body presses skip capture until a drag is recognised, so taps on its controls still reach their click.
+  const startSheetDrag = (event: PointerEvent<HTMLElement>, capture = true) => {
     // Any press drops an origin left by an earlier one, so its pointerup cannot resize the sheet.
     sheetDragRef.current = null;
     // A secondary finger or a right click starts no drag, and cancels one in progress.
     if (!event.isPrimary || event.button !== 0) return;
-    event.currentTarget.setPointerCapture?.(event.pointerId);
+    if (capture) event.currentTarget.setPointerCapture?.(event.pointerId);
     sheetDragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -287,6 +288,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     if (!drag.dragged) {
       if (Math.abs(dy) < SHEET_DRAG_INTENT_PX || Math.abs(dy) <= Math.abs(event.clientX - drag.startX)) return;
       drag.dragged = true;
+      event.currentTarget.setPointerCapture?.(event.pointerId);
       // Pin the grabbed height before the rest transition is dropped, so the sheet does not jump from its rest.
       const shell = panelRef.current?.parentElement;
       if (shell) shell.style.height = `${drag.startHeight}px`;
@@ -339,12 +341,29 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     endSheetDrag(event);
     if (sheetDragRef.current?.pointerId === event.pointerId) sheetDragRef.current = null;
   };
+  const onBodyPointerUp = (event: PointerEvent<HTMLElement>) => {
+    endSheetDrag(event);
+    if (sheetDragRef.current?.pointerId === event.pointerId) sheetDragRef.current = null;
+  };
   // Only where the panel is a sheet: elsewhere the header is not a drag handle, so a drag must not resize the panel.
   const onHeaderPointerDown = (event: PointerEvent<HTMLElement>) => {
     const control = event.target instanceof Element ? event.target.closest(SHEET_DRAG_IGNORE_SELECTOR) : null;
     const dragsSheet = isSheetViewport(event.currentTarget) && !(control && event.currentTarget.contains(control));
     if (dragsSheet) startSheetDrag(event);
     else sheetDragRef.current = null;
+  };
+
+  // At peek the body is not scrollable: a vertical drag on it moves the sheet, and full height scrolls it instead.
+  const bodyDragsSheet = isSheet && sheetPosition === "peek" && !collapsed;
+  const bodyLock = bodyDragsSheet ? "max-md:overflow-hidden [[data-sheet-viewport]_&]:overflow-hidden" : undefined;
+  const onBodyPointerDown = (event: PointerEvent<HTMLElement>) => {
+    const inPanel = event.target instanceof Node && event.currentTarget.contains(event.target);
+    // A mouse drag over body text must keep native selection, so only touch and pen move the sheet from the body.
+    if (!bodyDragsSheet || !inPanel || event.pointerType === "mouse" || !isSheetViewport(event.currentTarget)) {
+      sheetDragRef.current = null;
+      return;
+    }
+    startSheetDrag(event, false);
   };
 
   useEffect(() => {
@@ -404,6 +423,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
       className={cn(
         hasCover ? "md:grid md:grid-cols-[var(--layout-panel-aside-w)_minmax(0,1fr)]" : "min-h-0 flex-1 overflow-y-auto md:grid md:grid-cols-[var(--layout-panel-aside-w)_minmax(0,1fr)] md:overflow-hidden",
         SCROLL_AREA,
+        bodyLock,
         bodyClassName,
       )}
     >
@@ -411,7 +431,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
       <div className={cn(BODY_FLOW, !hasCover && "md:min-h-0 md:overflow-y-auto", SCROLL_AREA)}>{children}</div>
     </div>
   ) : (
-    <div className={cn(!hasCover && "min-h-0 flex-1 overflow-y-auto", BODY_FLOW, SCROLL_AREA, bodyClassName)}>{children}</div>
+    <div className={cn(!hasCover && "min-h-0 flex-1 overflow-y-auto", BODY_FLOW, SCROLL_AREA, bodyLock, bodyClassName)}>{children}</div>
   );
 
   // The probe is a sibling of the panel, not a child: a percentage height resolves against the containing block, and the
@@ -523,9 +543,16 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
               </>
             )}
           </header>
-          <div data-panel-content="" className={cn("flex min-h-0 flex-1 flex-col", restsAtTitle && !dragging && "max-md:hidden [[data-sheet-viewport]_&]:hidden")}>
+          <div
+            data-panel-content=""
+            className={cn("flex min-h-0 flex-1 flex-col", restsAtTitle && !dragging && "max-md:hidden [[data-sheet-viewport]_&]:hidden", bodyDragsSheet && "max-md:touch-none [[data-sheet-viewport]_&]:touch-none")}
+            onPointerDown={onBodyPointerDown}
+            onPointerMove={onSheetDragMove}
+            onPointerUp={onBodyPointerUp}
+            onPointerCancel={clearSheetDrag}
+          >
             {hasCover ? (
-              <div className={cn("min-h-0 flex-1 overflow-y-auto", SCROLL_AREA)} data-panel-cover-scroll="">
+              <div className={cn("min-h-0 flex-1 overflow-y-auto", SCROLL_AREA, bodyLock)} data-panel-cover-scroll="">
                 <div className="w-full shrink-0" data-panel-cover="">{cover}</div>
                 {body}
               </div>

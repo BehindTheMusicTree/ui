@@ -17,6 +17,23 @@ function centerOf(box: { x: number; y: number; width: number; height: number }) 
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
+test("a vertical drag on the body moves the sheet at peek and scrolls it only at full", async ({ page }) => {
+  await page.goto("/?panelCover");
+  const panel = page.locator("[data-detail-panel]");
+  const scroller = page.locator("[data-panel-cover-scroll]");
+  await expect(panel).toHaveAttribute("data-sheet-position", "peek");
+
+  const body = (await page.locator("[data-panel-content]").boundingBox())!;
+  await touchDrag(page, centerOf(body), -300);
+  await expect(panel).toHaveAttribute("data-sheet-position", "full");
+  expect(await scroller.evaluate((el) => el.scrollTop)).toBe(0);
+
+  const fullBody = (await page.locator("[data-panel-content]").boundingBox())!;
+  await touchDrag(page, centerOf(fullBody), -200);
+  await expect(panel).toHaveAttribute("data-sheet-position", "full");
+  await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+});
+
 test("touch dragging the header raises and lowers the sheet", async ({ page }) => {
   await page.goto("/?panelCover");
   const grabber = page.getByRole("button", { name: "Resize panel" });
