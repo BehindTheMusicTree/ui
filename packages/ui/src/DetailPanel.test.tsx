@@ -818,6 +818,117 @@ describe("DetailPanel", () => {
   });
 });
 
+describe("sheet body drag", () => {
+  let sheetViewport = true;
+  let frames: FrameRequestCallback[] = [];
+  const grabber = () => screen.getByRole("button", { name: "Resize panel" });
+  const shell = () => screen.getByRole("complementary", { name: "Rock" }).parentElement!;
+  const body = () => screen.getByText("body");
+  const content = () => body().closest("[data-panel-content]")!;
+  const bodyWrapper = () => body().parentElement!;
+
+  beforeEach(() => {
+    sheetViewport = true;
+    frames = [];
+    mockSheetLayout();
+    vi.stubGlobal("matchMedia", () => ({ matches: sheetViewport }));
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, "offsetParent");
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  function bodyDrag(from: number, to: number) {
+    fireEvent.pointerDown(body(), { clientY: from, isPrimary: true });
+    fireEvent.pointerMove(body(), { clientY: to, isPrimary: true });
+    fireEvent.pointerUp(body(), { clientY: to, isPrimary: true });
+  }
+
+  it("moves the sheet from peek on an upward drag of the body", () => {
+    setup();
+    bodyDrag(500, 150);
+    expect(shell()).toHaveAttribute("data-sheet-position", "full");
+  });
+
+  it("settles at title on a downward drag of the body from peek, keeping the panel open", () => {
+    const { onClose } = setup();
+    bodyDrag(200, 500);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(shell()).toHaveAttribute("data-sheet-position", "title");
+  });
+
+  it("leaves a short body movement at peek", () => {
+    setup();
+    bodyDrag(200, 215);
+    expect(shell()).toHaveAttribute("data-sheet-position", "peek");
+  });
+
+  it("does not move the sheet on a body tap", () => {
+    setup();
+    fireEvent.pointerDown(body(), { clientY: 200, isPrimary: true });
+    fireEvent.pointerUp(body(), { clientY: 200, isPrimary: true });
+    expect(shell()).toHaveAttribute("data-sheet-position", "peek");
+  });
+
+  it("keeps the rest when a body drag is cancelled", () => {
+    setup();
+    fireEvent.pointerDown(body(), { clientY: 200, isPrimary: true });
+    fireEvent.pointerMove(body(), { clientY: 500, isPrimary: true });
+    fireEvent.pointerCancel(body(), { clientY: 500, isPrimary: true });
+    fireEvent.pointerUp(body(), { clientY: 500, isPrimary: true });
+    expect(shell()).toHaveAttribute("data-sheet-position", "peek");
+  });
+
+  it("does not resize from a body drag at full, where the body scrolls", () => {
+    setup();
+    fireEvent.click(grabber());
+    expect(shell()).toHaveAttribute("data-sheet-position", "full");
+    bodyDrag(200, 500);
+    expect(shell()).toHaveAttribute("data-sheet-position", "full");
+  });
+
+  it("locks the body and touch action only at peek", () => {
+    setup();
+    expect(content()).toHaveClass("max-md:touch-none");
+    expect(bodyWrapper()).toHaveClass("max-md:overflow-hidden");
+    fireEvent.click(grabber());
+    expect(content()).not.toHaveClass("max-md:touch-none");
+    expect(bodyWrapper()).not.toHaveClass("max-md:overflow-hidden");
+  });
+
+  it("does not resize from a pointerup on the body after a finished body drag", () => {
+    setup();
+    bodyDrag(200, 500);
+    expect(shell()).toHaveAttribute("data-sheet-position", "title");
+    fireEvent.pointerUp(body(), { clientY: 150, isPrimary: true });
+    expect(shell()).toHaveAttribute("data-sheet-position", "title");
+  });
+
+  it("leaves peek on a mouse drag of the body", () => {
+    setup();
+    fireEvent.pointerDown(body(), { clientY: 500, isPrimary: true, pointerType: "mouse" });
+    fireEvent.pointerMove(body(), { clientY: 150, isPrimary: true, pointerType: "mouse" });
+    fireEvent.pointerUp(body(), { clientY: 150, isPrimary: true, pointerType: "mouse" });
+    expect(shell()).toHaveAttribute("data-sheet-position", "peek");
+  });
+
+  it("ignores body drags outside a sheet viewport", () => {
+    sheetViewport = false;
+    setup();
+    bodyDrag(200, 500);
+    expect(shell()).toHaveAttribute("data-sheet-position", "peek");
+  });
+
+  it("does not take the body gesture for a panel that is not a sheet", () => {
+    setup({ sheet: false });
+    expect(content()).not.toHaveClass("max-md:touch-none");
+    expect(bodyWrapper()).not.toHaveClass("max-md:overflow-hidden");
+  });
+});
+
 describe("PanelBleed", () => {
   it("cancels the panel margin", () => {
     render(<PanelBleed data-testid="bleed" />);
