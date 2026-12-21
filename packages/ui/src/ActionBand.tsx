@@ -15,7 +15,7 @@ export type ActionButtonProps = {
   title?: string;
   /** Below md, a smaller circle and icon; the button keeps the touch target on coarse pointers. */
   compact?: boolean;
-  /** Shows only the circle; `label` stays the accessible name unless `aria-label` overrides it. Sized as the compact circle when `compact` is set. */
+  /** Shows only the circle; `label` stays the accessible name unless `aria-label` overrides it. Needs `compact`. */
   iconOnly?: boolean;
   "aria-label"?: string;
 };

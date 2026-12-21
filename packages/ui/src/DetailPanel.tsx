@@ -112,6 +112,7 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
    * Groups the header actions and Close as circles on one row: `surface` and `foreground` color them. `gap` is the
    * visible space between circles and between Close and the panel's right edge; circles are 32px. Coarse pointers keep
    * a 44px target per control, which the group spaces out and pulls into the header padding to keep that visible gap.
+   * `gap` must be at least 12px: below that the 44px cells would overlap.
    */
   headerActionGroup?: { surface: string; foreground: string; gap: string };
   /** Header controls rendered before the title (e.g. a "previous" button). */
