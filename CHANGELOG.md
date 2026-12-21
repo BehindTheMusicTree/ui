@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.38.2](https://github.com/BehindTheMusicTree/ui/compare/v0.38.1...v0.38.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **detail-panel:** hold the obscured inset while a sheet is dragged ([#138](https://github.com/BehindTheMusicTree/ui/issues/138)) ([37e9e1c](https://github.com/BehindTheMusicTree/ui/commit/37e9e1cbd5795be3bf7cd19c1e5a76e28567d335))
+
 ## [0.38.1](https://github.com/BehindTheMusicTree/ui/compare/v0.38.0...v0.38.1) (2026-12-21)
 
 
