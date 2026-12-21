@@ -18,6 +18,7 @@ import {
 import { X } from "lucide-react";
 import { cn } from "./class-name";
 import { IconButton } from "./IconButton";
+import { ActionCircleButton } from "./ActionCircleButton";
 import { PanelEdgeTab, PanelEdgeTabProps } from "./PanelEdgeTab";
 import { isSheetViewport } from "./useSheetViewport";
 
@@ -98,9 +99,6 @@ export const DetailPanelSearchLayout = forwardRef<HTMLDivElement, ComponentProps
     </DetailPanelSearchContext.Provider>
   );
 });
-
-// Close becomes a 44px coarse target whose visible disk is the group size, so the circles keep their spacing.
-export const GROUPED_HEADER_BUTTON_CLASS = "relative rounded-full text-[var(--action-button-fg)] bg-[var(--action-button-surface)] [&>svg]:relative [@media(pointer:coarse)]:before:absolute [@media(pointer:coarse)]:before:inset-[calc((var(--layout-touch-target)-var(--action-button-disk))/2)] [@media(pointer:coarse)]:before:rounded-full [@media(pointer:coarse)]:before:bg-[var(--action-button-surface)] [@media(pointer:coarse)]:before:content-['']";
 
 export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   title: ReactNode;
@@ -369,14 +367,20 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     ? ({ "--panel-header-bg": headerAccent.background, "--panel-header-fg": headerAccent.color } as CSSProperties)
     : undefined;
 
-  const closeButton = (
+  const closeButton = headerActionGroup ? (
+    <ActionCircleButton
+      aria-label="Close"
+      onClick={onClose}
+      className={cn(titleInSearch && "md:[&:not([data-sheet-viewport]_*)]:hidden")}
+      icon={<X aria-hidden="true" className="h-5 w-5" />}
+    />
+  ) : (
     <IconButton
       aria-label="Close"
       onClick={onClose}
       className={cn(
-        isSheet && !headerActionGroup && "max-md:translate-x-1 [[data-sheet-viewport]_&]:translate-x-1",
+        isSheet && "max-md:translate-x-1 [[data-sheet-viewport]_&]:translate-x-1",
         titleInSearch && "md:[&:not([data-sheet-viewport]_*)]:hidden",
-        headerActionGroup && GROUPED_HEADER_BUTTON_CLASS,
       )}
       style={accentStyle && { color: "inherit" }}
     >
@@ -502,7 +506,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
               {title}
             </h2>
             {headerActionGroup ? (
-              <div className="flex shrink-0 items-center" style={actionGroupStyle}>
+              <div className="flex shrink-0 items-center" data-action-circle-group="" style={actionGroupStyle}>
                 {headerActions}
                 {closeButton}
               </div>

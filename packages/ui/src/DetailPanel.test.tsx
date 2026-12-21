@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ActionCircleButton } from "./ActionCircleButton";
 import { DetailPanel, DetailPanelSearchLayout, nearestSheetPosition } from "./DetailPanel";
 import { PanelBleed } from "./PanelBleed";
 import { PanelStack } from "./PanelStack";
@@ -717,7 +718,39 @@ describe("DetailPanel", () => {
     const group = close.parentElement;
     expect(screen.getByRole("button", { name: "Act" }).parentElement).toBe(group);
     expect(group).toHaveStyle({ "--action-button-surface": "rgb(1, 2, 3)", "--action-button-disk": "calc(var(--layout-touch-target) - 5px)" });
-    expect(close).toHaveClass("rounded-full", "[&>svg]:relative");
+    expect(group).toHaveAttribute("data-action-circle-group");
+    expect(close).toHaveClass("group", "[[data-action-circle-group]_&]:h-[var(--layout-touch-target)]");
+    expect(close).not.toHaveClass("max-md:translate-x-1");
+  });
+
+  it("renders Close as the same action circle as a grouped header action", () => {
+    setup({
+      headerActions: <ActionCircleButton aria-label="Share Rock" icon={<svg />} />,
+      headerActionGroup: { surface: "rgb(1, 2, 3)", foreground: "rgb(4, 5, 6)", gap: "5px" },
+    });
+    const close = screen.getByRole("button", { name: "Close" });
+    const share = screen.getByRole("button", { name: "Share Rock" });
+    expect(close.parentElement).toBe(share.parentElement);
+    expect(close).toHaveClass("group", "text-[var(--action-button-fg,var(--color-text))]");
+    expect(share).toHaveClass("group", "text-[var(--action-button-fg,var(--color-text))]");
+    expect(close.querySelector("span")).toHaveClass("bg-[var(--action-button-surface,var(--color-surface-muted))]");
+  });
+
+  it("keeps Close hidden from md in the title row when titleInSearch is set, grouped or not", () => {
+    setup({
+      titleInSearch: true,
+      headerActions: <button type="button">Act</button>,
+      headerActionGroup: { surface: "rgb(1, 2, 3)", foreground: "rgb(4, 5, 6)", gap: "5px" },
+    });
+    expect(screen.getByRole("button", { name: "Close" })).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:hidden");
+  });
+
+  it("leaves Close and the header unchanged without a group", () => {
+    setup({ headerActions: <button type="button">Act</button> });
+    const close = screen.getByRole("button", { name: "Close" });
+    expect(close.parentElement).not.toHaveAttribute("data-action-circle-group");
+    expect(close).not.toHaveClass("[[data-action-circle-group]_&]:h-[var(--layout-touch-target)]");
+    expect(close.tagName).toBe("BUTTON");
   });
 });
 

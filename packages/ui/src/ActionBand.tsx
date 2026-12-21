@@ -1,6 +1,7 @@
 "use client";
 
 import { Children, type MouseEventHandler, type ReactNode } from "react";
+import { ACTION_DISK_CLASS, ACTION_DISK_COMPACT_CLASS, ACTION_GLYPH_COMPACT_CLASS, ActionCircleButton } from "./ActionCircleButton";
 import { cn } from "./class-name";
 import { PANEL_LABEL_CLASS, PANEL_LABEL_CONTENT_GAP_CLASS } from "./panel-label";
 
@@ -14,12 +15,15 @@ export type ActionButtonProps = {
   title?: string;
   /** Below md, a smaller circle and icon; the button keeps the touch target on coarse pointers. */
   compact?: boolean;
-  /** Shows only the circle; `label` stays the accessible name unless `aria-label` overrides it. Needs `compact`. */
+  /** Shows only the circle; `label` stays the accessible name unless `aria-label` overrides it. Sized as the compact circle when `compact` is set. */
   iconOnly?: boolean;
   "aria-label"?: string;
 };
 
 export function ActionButton({ icon, label, caption, onClick, disabled, title, compact = false, iconOnly = false, "aria-label": ariaLabel }: ActionButtonProps) {
+  if (iconOnly && compact) {
+    return <ActionCircleButton icon={icon} aria-label={ariaLabel ?? label} title={title} disabled={disabled} onClick={onClick} />;
+  }
   return (
     <button
       type="button"
@@ -36,11 +40,11 @@ export function ActionButton({ icon, label, caption, onClick, disabled, title, c
     >
       <span
         className={cn(
-          "flex h-10 w-10 items-center justify-center rounded-full bg-[var(--action-button-surface,var(--color-surface-muted))] transition-colors group-enabled:group-hover:bg-[var(--color-border)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--color-focus-ring)]",
-          compact && "max-md:h-[var(--action-button-disk,1.5rem)] max-md:w-[var(--action-button-disk,1.5rem)]",
+          ACTION_DISK_CLASS,
+          compact && ACTION_DISK_COMPACT_CLASS,
         )}
       >
-        {compact ? <span className="flex items-center justify-center max-md:scale-[.65]">{icon}</span> : icon}
+        {compact ? <span className={ACTION_GLYPH_COMPACT_CLASS}>{icon}</span> : icon}
       </span>
       {!iconOnly && label}
       {!iconOnly && caption !== undefined && <span className="text-[var(--color-text-muted)]">{caption}</span>}
