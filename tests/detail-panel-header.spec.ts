@@ -13,9 +13,9 @@ test("desktop header floating over a cover draws no hairline", async ({ page }) 
   await expect(page.locator("header").first()).toHaveCSS("border-bottom-width", "0px");
 });
 
-test("mobile header above the cover keeps its hairline", async ({ page }) => {
+test("mobile header above the cover draws no hairline", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?panelCover");
   await expect(page.getByRole("img", { name: "Demo cover" })).toBeVisible();
-  await expect(page.locator("header").first()).toHaveCSS("border-bottom-width", "1px");
+  await expect(page.locator("header").first()).toHaveCSS("border-bottom-width", "0px");
 });
