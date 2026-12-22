@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.39.0](https://github.com/BehindTheMusicTree/ui/compare/v0.38.3...v0.39.0) (2026-12-22)
+
+
+### Features
+
+* **detail-panel:** add useOpenPanelInset for a closed panel ([#151](https://github.com/BehindTheMusicTree/ui/issues/151)) ([7916309](https://github.com/BehindTheMusicTree/ui/commit/7916309580ced7732be9ba47fc48b77e93d4da9c))
+
 ## [0.38.3](https://github.com/BehindTheMusicTree/ui/compare/v0.38.2...v0.38.3) (2026-12-22)
 
 
