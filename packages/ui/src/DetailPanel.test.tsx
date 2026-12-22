@@ -164,9 +164,25 @@ describe("DetailPanel", () => {
       expect(screen.getByRole("heading", { name: "Rock" })).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:sr-only");
     });
 
-    it("draws no hairline under the header floating over the cover on desktop", () => {
+    it("draws no hairline under the header floating over the cover at any width", () => {
       setup({ titleInSearch: true, cover: <img src="/cover.jpg" alt="Rock cover" /> });
-      expect(screen.getByRole("banner")).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:border-b-0");
+      expect(screen.getByRole("banner")).not.toHaveClass("border-b");
+    });
+
+    it("draws no hairline under a cover header that is not floating", () => {
+      setup({ cover: <img src="/cover.jpg" alt="Rock cover" /> });
+      expect(screen.getByRole("banner")).not.toHaveClass("border-b");
+    });
+
+    it("draws no hairline under a cover header inside a sheet viewport", () => {
+      render(
+        <div data-sheet-viewport="">
+          <DetailPanel title="Rock" onClose={vi.fn()} titleInSearch cover={<img src="/cover.jpg" alt="Rock cover" />}>
+            <p>body</p>
+          </DetailPanel>
+        </div>,
+      );
+      expect(screen.getByRole("banner")).not.toHaveClass("border-b");
     });
 
     it("keeps the normal header when there is no floating search", () => {
