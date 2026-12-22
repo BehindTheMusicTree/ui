@@ -314,11 +314,13 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     }
     if (sheetMotion !== "settle") return;
     const shell = panelRef.current?.parentElement;
-    const heights = measureSheetHeights();
     const rest = () => setSheetMotion((motion) => (motion === "settle" ? "rest" : motion));
+    // A key can drop the sheet before the drag that lifted it renders: there is then nothing to settle.
+    const lifted = shell?.hasAttribute("data-sheet-resizing");
+    const heights = measureSheetHeights();
     cancelSheetFrame();
     placeSheet();
-    if (!shell || !heights || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    if (!shell || !lifted || !heights || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       rest();
       return;
     }

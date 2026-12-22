@@ -491,6 +491,20 @@ describe("DetailPanel", () => {
       expect(shell()).toHaveAttribute("data-sheet-position", "peek");
     });
 
+    it("leaves no inline transition when a key lands before the drag renders", () => {
+      vi.useFakeTimers();
+      setup();
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      act(() => {
+        fireEvent.pointerMove(grabber(), { clientY: 500, isPrimary: true });
+        fireEvent.keyDown(grabber(), { key: "ArrowUp" });
+      });
+      act(() => void vi.advanceTimersByTime(300));
+      expect(shell()).not.toHaveAttribute("data-sheet-resizing");
+      expect(shell().getAttribute("style") ?? "").toBe("");
+      vi.useRealTimers();
+    });
+
     it("keeps the rest when the drag is cancelled", () => {
       setup();
       fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });

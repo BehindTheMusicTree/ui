@@ -75,7 +75,7 @@ or `bottom` in those same rules (on the panel or an ancestor). The hook then mea
 actual panel rectangle against that edge, including expanded panels. Collapsed panels
 still report no inset. Leave the property unset to retain the standard responsive layout.
 
-While a sheet is dragged, the hook keeps the inset from before the drag; it measures the settled rest once the resize ends. During the drag and the settle that follows, the sheet keeps the canvas height and moves by `transform`, so read its position from its rectangle, not its `height`.
+While a sheet is dragged, the hook keeps the inset from before the drag; it measures the settled rest once the resize ends. During the drag and the settle that follows, the sheet keeps the canvas height and moves by `transform`, so read its position from its rectangle, not its `height`. A `ResizeObserver` does not report that movement. Part of the sheet then extends below the canvas, so the canvas must clip it or have an opaque layer painted over the area below.
 Invalid nonempty values throw. Insets update when the panel or its canvas resizes and when
 panel transitions finish.
 
