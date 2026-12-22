@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActionCircleButton } from "./ActionCircleButton";
@@ -111,14 +111,14 @@ describe("DetailPanel", () => {
     it("drops the search clearance below md on a full sheet inside the layout", () => {
       render(tree(true));
       rise();
-      expect(header()).toHaveClass("max-md:py-1");
+      expect(header()).toHaveClass("max-md:py-0");
       expect(header()).toHaveClass("md:pt-search-clear");
       expect(header()).not.toHaveClass("pt-search-clear");
     });
 
     it("keeps the peek header spacing inside the layout", () => {
       render(tree(true));
-      expect(header()).toHaveClass("max-md:py-1");
+      expect(header()).toHaveClass("max-md:py-0");
       expect(header()).toHaveClass("md:pt-search-clear");
       expect(header()).not.toHaveClass("pt-search-clear");
     });
@@ -126,7 +126,7 @@ describe("DetailPanel", () => {
     it("keeps the full clearance for a standalone full sheet", () => {
       render(tree(false));
       rise();
-      expect(header()).not.toHaveClass("max-md:py-1");
+      expect(header()).not.toHaveClass("max-md:py-0");
       expect(header()).toHaveClass("pt-search-clear");
     });
 
@@ -140,7 +140,7 @@ describe("DetailPanel", () => {
     it("keeps the clearance for a non-sheet panel inside the layout", () => {
       render(tree(true, { sheet: false }));
       expect(root()).toHaveAttribute("data-sheet-full", "false");
-      expect(header()).not.toHaveClass("max-md:py-1");
+      expect(header()).not.toHaveClass("max-md:py-0");
       expect(header()).toHaveClass("pt-search-clear");
     });
 
@@ -619,7 +619,7 @@ describe("DetailPanel", () => {
     let sheetViewport = true;
     beforeEach(() => {
       sheetViewport = true;
-      vi.stubGlobal("matchMedia", () => ({ matches: sheetViewport }));
+      vi.stubGlobal("matchMedia", () => ({ matches: sheetViewport, addEventListener() {}, removeEventListener() {} }));
     });
     afterEach(() => vi.unstubAllGlobals());
 
@@ -795,50 +795,58 @@ describe("DetailPanel", () => {
     });
   });
 
-  it("groups header actions and Close on one row with the colors and disk size set", () => {
-    setup({
-      headerActions: <button type="button">Act</button>,
-      headerActionGroup: { surface: "rgb(1, 2, 3)", foreground: "rgb(4, 5, 6)", gap: "15px" },
+  describe("header action group", () => {
+    let sheetViewport = true;
+    beforeEach(() => {
+      sheetViewport = true;
+      vi.stubGlobal("matchMedia", () => ({ matches: sheetViewport, addEventListener() {}, removeEventListener() {} }));
     });
-    const close = screen.getByRole("button", { name: "Close" });
-    const group = close.parentElement;
-    expect(screen.getByRole("button", { name: "Act" }).parentElement).toBe(group);
-    expect(group).toHaveStyle({ "--action-button-surface": "rgb(1, 2, 3)", "--action-button-disk": "2rem" });
-    expect(group?.style.gap).toBe("calc(15px - var(--layout-touch-target) + var(--action-button-disk))");
-    expect(group?.style.marginRight).toBe("calc(15px - (var(--layout-touch-target) - var(--action-button-disk)) / 2 - var(--layout-panel-pad-x))");
-    expect(group).toHaveAttribute("data-action-circle-group");
-    expect(close).toHaveClass("group", "[[data-action-circle-group]_&]:h-[var(--layout-touch-target)]");
-    expect(close).not.toHaveClass("max-md:translate-x-1");
-  });
+    afterEach(() => vi.unstubAllGlobals());
 
-  it("renders Close as the same action circle as a grouped header action", () => {
-    setup({
-      headerActions: <ActionCircleButton aria-label="Share Rock" icon={<svg />} />,
-      headerActionGroup: { surface: "rgb(1, 2, 3)", foreground: "rgb(4, 5, 6)", gap: "5px" },
+    const accent = { background: "rgb(1, 2, 3)", color: "rgb(4, 5, 6)" };
+    const share = <ActionCircleButton aria-label="Share Rock" icon={<svg />} />;
+    const close = () => screen.getByRole("button", { name: "Close" });
+
+    it("groups header actions and Close as circles colored from the accent below md", () => {
+      setup({ headerActions: share, headerAccent: accent });
+      const group = close().parentElement!;
+      expect(group).toHaveAttribute("data-action-circle-group");
+      expect(screen.getByRole("button", { name: "Share Rock" }).parentElement).toBe(group);
+      expect(group.style.getPropertyValue("--action-button-surface")).toBe("color-mix(in srgb, rgb(1, 2, 3) 88%, white)");
+      expect(group.style.getPropertyValue("--action-button-fg")).toBe("rgb(4, 5, 6)");
+      expect(group.style.getPropertyValue("--action-button-disk")).toBe("2rem");
+      expect(group.style.gap).toBe("calc(15px - var(--layout-touch-target) + var(--action-button-disk))");
+      expect(group.style.marginRight).toBe("calc(15px - (var(--layout-touch-target) - var(--action-button-disk)) / 2 - var(--layout-panel-pad-x))");
+      expect(close()).toHaveClass("group", "[[data-action-circle-group]_&]:h-[var(--layout-touch-target)]");
     });
-    const close = screen.getByRole("button", { name: "Close" });
-    const share = screen.getByRole("button", { name: "Share Rock" });
-    expect(close.parentElement).toBe(share.parentElement);
-    expect(close).toHaveClass("group", "text-[var(--action-button-fg,var(--color-text))]");
-    expect(share).toHaveClass("group", "text-[var(--action-button-fg,var(--color-text))]");
-    expect(close.querySelector("span")).toHaveClass("bg-[var(--action-button-surface,var(--color-surface-muted))]");
-  });
 
-  it("keeps Close hidden from md in the title row when titleInSearch is set, grouped or not", () => {
-    setup({
-      titleInSearch: true,
-      headerActions: <button type="button">Act</button>,
-      headerActionGroup: { surface: "rgb(1, 2, 3)", foreground: "rgb(4, 5, 6)", gap: "5px" },
+    it("leaves the circles on their neutral colors without an accent", () => {
+      setup();
+      const group = close().parentElement!;
+      expect(group).toHaveAttribute("data-action-circle-group");
+      expect(group.style.getPropertyValue("--action-button-surface")).toBe("");
+      expect(group.style.getPropertyValue("--action-button-fg")).toBe("");
     });
-    expect(screen.getByRole("button", { name: "Close" })).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:hidden");
-  });
 
-  it("leaves Close and the header unchanged without a group", () => {
-    setup({ headerActions: <button type="button">Act</button> });
-    const close = screen.getByRole("button", { name: "Close" });
-    expect(close.parentElement).not.toHaveAttribute("data-action-circle-group");
-    expect(close).not.toHaveClass("[[data-action-circle-group]_&]:h-[var(--layout-touch-target)]");
-    expect(close.tagName).toBe("BUTTON");
+    it("keeps the group on an expanded panel, without the compact alignment", () => {
+      setup({ expanded: true });
+      expect(close().parentElement).toHaveAttribute("data-action-circle-group");
+      expect(close().parentElement).not.toHaveClass("max-md:[&>button]:items-start");
+    });
+
+    it("hides a grouped Close from md in the title row when titleInSearch is set", () => {
+      setup({ titleInSearch: true });
+      expect(close()).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:hidden");
+    });
+
+    it("does not group from md up or when sheet is off", () => {
+      setup({ sheet: false });
+      expect(close().parentElement).not.toHaveAttribute("data-action-circle-group");
+      cleanup();
+      sheetViewport = false;
+      setup();
+      expect(close().parentElement).not.toHaveAttribute("data-action-circle-group");
+    });
   });
 });
 
@@ -855,7 +863,7 @@ describe("sheet body drag", () => {
     sheetViewport = true;
     frames = [];
     mockSheetLayout();
-    vi.stubGlobal("matchMedia", () => ({ matches: sheetViewport }));
+    vi.stubGlobal("matchMedia", () => ({ matches: sheetViewport, addEventListener() {}, removeEventListener() {} }));
     vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
     vi.stubGlobal("cancelAnimationFrame", () => {});
   });

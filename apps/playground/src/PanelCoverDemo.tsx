@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { DetailPanel, useObscuredInset, useOpenPanelInset } from "@behindthemusictree/ui";
+import { ActionCircleButton, DetailPanel, useObscuredInset, useOpenPanelInset } from "@behindthemusictree/ui";
 
 export function PanelCoverDemo() {
   const params = new URLSearchParams(window.location.search);
@@ -24,7 +24,7 @@ export function PanelCoverDemo() {
         <DetailPanel ref={panelRef} collapsed={collapsed} title="Cover demo" titleInSearch onClose={() => setClosed(true)}
           expanded={expanded} onExpandedChange={setExpanded}
           headerAccent={params.has("accent") ? { background: "#6b7280", color: "#ffffff" } : undefined}
-          headerActions={<button onClick={() => setExpanded(!expanded)}>Toggle width</button>}
+          headerActions={<ActionCircleButton aria-label="Toggle width" icon={<span aria-hidden="true">↔</span>} onClick={() => setExpanded(!expanded)} />}
           aside={<p>Family column</p>}
           cover={params.has("noCover") ? undefined : (
             <img alt="Demo cover" style={{ display: "block", width: "100%", height: coverHeight, objectFit: "cover" }}

@@ -10,7 +10,7 @@ let measureResize: () => void;
 
 beforeEach(() => {
   sheetViewport = false;
-  vi.stubGlobal("matchMedia", () => ({ matches: sheetViewport }));
+  vi.stubGlobal("matchMedia", () => ({ matches: sheetViewport, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal(
     "ResizeObserver",
     class {
