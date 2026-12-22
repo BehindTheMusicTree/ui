@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.42.0](https://github.com/BehindTheMusicTree/ui/compare/v0.41.0...v0.42.0) (2026-12-22)
+
+
+### Features
+
+* **detail-panel:** export measureOpenPanelInset ([#159](https://github.com/BehindTheMusicTree/ui/issues/159)) ([20442c4](https://github.com/BehindTheMusicTree/ui/commit/20442c4f9d74aa524f56196083e29df06051375b))
+
 ## [0.41.0](https://github.com/BehindTheMusicTree/ui/compare/v0.40.0...v0.41.0) (2026-12-22)
 
 
