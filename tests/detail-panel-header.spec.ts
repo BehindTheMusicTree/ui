@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
 test("desktop header without a cover draws a 1px hairline", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -31,7 +31,7 @@ test.describe("compact sheet header", () => {
       expect((await header.getByRole("heading").boundingBox())!.y - top).toBeLessThan(2);
 
       const actions = header.locator("[data-action-circle-group] > button");
-      await expect(actions).toHaveCount(2);
+      await expect(actions).toHaveCount(3);
       for (const action of await actions.all()) {
         expect((await action.boundingBox())!.height).toBe(44);
         expect((await action.locator("> span").boundingBox())!.y - top).toBeLessThan(2);
@@ -61,4 +61,64 @@ test.describe("compact sheet header", () => {
       expect((await page.getByRole("button", { name: "Resize panel" }).boundingBox())!.height).toBe(24);
     });
   }
+});
+
+async function centerY(locator: Locator) {
+  const box = (await locator.boundingBox())!;
+  return box.y + box.height / 2;
+}
+
+test.describe("extend control", () => {
+  test("extends and shrinks a sheet from its grouped header at 390px", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/?panelCover&edgeTab");
+    const group = page.locator("[data-detail-panel] header [data-action-circle-group]");
+    const disk = (name: string) => group.getByRole("button", { name }).locator("> span");
+    expect(Math.abs((await centerY(disk("Extend panel"))) - (await centerY(disk("Close"))))).toBeLessThanOrEqual(0.5);
+
+    await group.getByRole("button", { name: "Extend panel" }).click();
+    await expect(page.getByText("Family column")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Shrink panel" })).toHaveCount(1);
+    await group.getByRole("button", { name: "Shrink panel" }).click();
+    await expect(page.getByText("Family column")).toHaveCount(0);
+  });
+
+  test("uses an icon button inside a sheet-viewport host at 932px", async ({ page }) => {
+    await page.setViewportSize({ width: 932, height: 430 });
+    await page.goto("/?panelCover&sheetViewport&edgeTab");
+    const header = page.locator("[data-detail-panel] header");
+    await expect(header.locator("[data-action-circle-group]")).toHaveCount(0);
+    const extend = header.getByRole("button", { name: "Extend panel" });
+    await expect(extend).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hide panel" })).toHaveCount(0);
+    expect(Math.abs((await centerY(extend)) - (await centerY(header.getByRole("button", { name: "Close" }))))).toBeLessThanOrEqual(0.5);
+
+    await extend.click();
+    await expect(page.getByText("Family column")).toBeVisible();
+    await header.getByRole("button", { name: "Shrink panel" }).click();
+    await expect(page.getByText("Family column")).toHaveCount(0);
+  });
+
+  test("leaves the desktop header alone and shrinks from the edge tab", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/?panelCover&edgeTab");
+    const header = page.locator("[data-detail-panel] header");
+    await expect(header.getByRole("button", { name: "Extend panel" })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Extend panel" }).click();
+    await expect(header.getByRole("button", { name: "Shrink panel" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Hide panel" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Shrink panel" }).click();
+    await expect(page.getByRole("button", { name: "Hide panel" })).toBeVisible();
+  });
+
+  test("a panel expanded on a phone can still be shrunk after a rotation", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/?panelCover&edgeTab");
+    await page.getByRole("button", { name: "Extend panel" }).click();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.locator("[data-detail-panel] header").getByRole("button", { name: "Shrink panel" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Shrink panel" }).click();
+    await expect(page.getByText("Family column")).toHaveCount(0);
+  });
 });

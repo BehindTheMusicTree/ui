@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActionCircleButton } from "./ActionCircleButton";
@@ -846,6 +846,96 @@ describe("DetailPanel", () => {
       sheetViewport = false;
       setup();
       expect(close().parentElement).not.toHaveAttribute("data-action-circle-group");
+    });
+  });
+
+  describe("extend control", () => {
+    let sheetViewport = true;
+    beforeEach(() => {
+      sheetViewport = true;
+      vi.stubGlobal("matchMedia", () => ({ matches: sheetViewport, addEventListener() {}, removeEventListener() {} }));
+    });
+    afterEach(() => {
+      document.body.removeAttribute("data-sheet-viewport");
+      vi.unstubAllGlobals();
+    });
+
+    const share = <ActionCircleButton aria-label="Share Rock" icon={<svg />} />;
+    const hostTab = { edge: { label: "Hide panel", onClick: () => {} }, center: null };
+    const close = () => screen.getByRole("button", { name: "Close" });
+    const extend = () => screen.getByRole("button", { name: "Extend panel" });
+    const shrink = () => screen.getByRole("button", { name: "Shrink panel" });
+    const absent = (name: string) => expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+
+    it("is a circle of the group below md, between the header actions and Close", () => {
+      const onExpandedChange = vi.fn();
+      setup({ headerActions: share, onExpandedChange, edgeTab: hostTab });
+      const group = close().parentElement!;
+      expect(Array.from(group.children, (child) => child.getAttribute("aria-label"))).toEqual(["Share Rock", "Extend panel", "Close"]);
+      expect(extend()).toHaveClass("group");
+      absent("Hide panel");
+      fireEvent.click(extend());
+      expect(onExpandedChange).toHaveBeenCalledWith(true);
+    });
+
+    it("shrinks an expanded panel from the same group, once, even with an edge tab", () => {
+      const onExpandedChange = vi.fn();
+      setup({ expanded: true, onExpandedChange, edgeTab: hostTab });
+      expect(screen.getAllByRole("button", { name: "Shrink panel" })).toHaveLength(1);
+      expect(shrink().parentElement).toBe(close().parentElement);
+      expect(shrink().parentElement).toHaveAttribute("data-action-circle-group");
+      fireEvent.click(shrink());
+      expect(onExpandedChange).toHaveBeenCalledWith(false);
+    });
+
+    it("is an icon button colored from the accent from md without an edge tab", () => {
+      sheetViewport = false;
+      setup({ onExpandedChange: vi.fn(), headerAccent: { background: "rgb(1, 2, 3)", color: "rgb(4, 5, 6)" } });
+      expect(extend().parentElement).not.toHaveAttribute("data-action-circle-group");
+      expect(extend()).not.toHaveClass("group");
+      expect(extend().style.color).toBe("inherit");
+    });
+
+    it("leaves the host its edge tab from md, open or collapsed", () => {
+      sheetViewport = false;
+      setup({ onExpandedChange: vi.fn(), edgeTab: hostTab });
+      absent("Extend panel");
+      expect(screen.getByRole("button", { name: "Hide panel" })).toBeInTheDocument();
+      cleanup();
+      setup({ collapsed: true, onExpandedChange: vi.fn(), edgeTab: hostTab });
+      expect(screen.getByRole("button", { name: "Hide panel" })).toBeInTheDocument();
+    });
+
+    it("offers only Shrink panel on the edge tab of an expanded panel from md", () => {
+      sheetViewport = false;
+      const onExpandedChange = vi.fn();
+      setup({ expanded: true, onExpandedChange, edgeTab: hostTab });
+      absent("Hide panel");
+      expect(screen.getAllByRole("button", { name: "Shrink panel" })).toHaveLength(1);
+      expect(shrink().closest("header")).toBeNull();
+      fireEvent.click(shrink());
+      expect(onExpandedChange).toHaveBeenCalledWith(false);
+    });
+
+    it("moves to the header inside a sheet host from md, and back to the edge tab when the host drops it", async () => {
+      sheetViewport = false;
+      document.body.setAttribute("data-sheet-viewport", "");
+      setup({ onExpandedChange: vi.fn(), edgeTab: hostTab });
+      expect(extend().closest("header")).not.toBeNull();
+      expect(extend().parentElement).not.toHaveAttribute("data-action-circle-group");
+      absent("Hide panel");
+      await act(async () => document.body.removeAttribute("data-sheet-viewport"));
+      absent("Extend panel");
+      expect(screen.getByRole("button", { name: "Hide panel" })).toBeInTheDocument();
+    });
+
+    it("renders nothing without onExpandedChange", () => {
+      setup();
+      absent("Extend panel");
+      cleanup();
+      setup({ expanded: true, edgeTab: hostTab });
+      absent("Shrink panel");
+      expect(screen.getByRole("button", { name: "Hide panel" })).toBeInTheDocument();
     });
   });
 });
