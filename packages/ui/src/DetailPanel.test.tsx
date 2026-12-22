@@ -169,9 +169,12 @@ describe("DetailPanel", () => {
       expect(screen.getByRole("banner")).not.toHaveClass("border-b");
     });
 
-    it("keeps the hairline when cover is a boolean that renders nothing", () => {
-      setup({ cover: false });
-      expect(screen.getByRole("banner")).toHaveClass("border-b", "border-[var(--color-border)]");
+    it.each([false, ""])("treats the empty cover %j as no cover, floating or not", (cover) => {
+      setup({ titleInSearch: true, cover });
+      const banner = screen.getByRole("banner");
+      expect(banner).toHaveClass("border-b", "border-[var(--color-border)]");
+      expect(banner).not.toHaveClass("md:[&:not([data-sheet-viewport]_*)]:absolute");
+      expect(document.querySelector("[data-panel-cover-scroll]")).toBeNull();
     });
 
     it("draws no hairline under a cover header that is not floating", () => {

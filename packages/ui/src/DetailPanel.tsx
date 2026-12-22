@@ -425,8 +425,8 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     ? { backgroundColor: headerAccent.background, color: headerAccent.color }
     : undefined;
   const hasAside = expanded && aside != null;
-  // A boolean cover (`cond && <img />`) renders nothing, so it is no cover.
-  const hasCover = cover != null && typeof cover !== "boolean";
+  // A boolean or empty cover (`cond && <img />`) renders nothing, so it is no cover.
+  const hasCover = cover != null && typeof cover !== "boolean" && cover !== "";
   const overlayHeader = hasCover && titleInSearch;
   // The overlaid header only takes its accent from variables: it is in the flow below `md`, where the accent applies.
   const overlayAccentStyle = overlayHeader && headerAccent
