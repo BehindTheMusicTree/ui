@@ -139,12 +139,11 @@ describe("useObscuredInset", () => {
   });
 });
 
-function OpenProbe({ data, layout, canvasSize, edge, panel }: {
+function OpenProbe({ data, layout, canvasSize, edge }: {
   data: Record<string, string>;
   layout: { top?: number; left?: number; width?: number; height?: number };
   canvasSize: { width: number; height: number };
   edge?: string;
-  panel?: DOMRect;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const inset = useOpenPanelInset(ref);
@@ -158,7 +157,6 @@ function OpenProbe({ data, layout, canvasSize, edge, panel }: {
           if (!el) return;
           if (edge) el.style.setProperty("--detail-panel-obscured-edge", edge);
           else el.style.removeProperty("--detail-panel-obscured-edge");
-          if (panel) el.getBoundingClientRect = () => panel;
           Object.defineProperties(el, {
             offsetTop: { configurable: true, value: layout.top ?? 0 },
             offsetLeft: { configurable: true, value: layout.left ?? 0 },
@@ -191,8 +189,13 @@ describe("useOpenPanelInset", () => {
     expect(screen.getByRole("status")).toHaveTextContent('{"right":500}');
   });
 
-  it("measures an expanded panel from its rect, as useObscuredInset does", () => {
-    render(<OpenProbe data={{ side: "left", collapsed: "false", expanded: "true" }} layout={{ left: 0, width: 1200 }} canvasSize={{ width: 1400, height: 900 }} panel={rect({ left: 0, right: 600, top: 0 })} />);
-    expect(screen.getByRole("status")).toHaveTextContent('{"left":600}');
+  it("reports the open coverage of an expanded panel", () => {
+    render(<OpenProbe data={{ side: "left", collapsed: "false", expanded: "true" }} layout={{ left: 0, width: 1200 }} canvasSize={{ width: 1400, height: 900 }} />);
+    expect(screen.getByRole("status")).toHaveTextContent('{"left":1200}');
+  });
+
+  it("reports the open coverage of an expanded panel while collapsed", () => {
+    render(<OpenProbe data={{ side: "left", collapsed: "true", expanded: "true" }} layout={{ left: 0, width: 1200 }} canvasSize={{ width: 1400, height: 900 }} />);
+    expect(screen.getByRole("status")).toHaveTextContent('{"left":1200}');
   });
 });

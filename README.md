@@ -79,4 +79,4 @@ While a sheet is dragged, the hook keeps the inset from before the drag; it meas
 Invalid nonempty values throw. Insets update when the panel or its canvas resizes and when
 panel transitions finish.
 
-`useOpenPanelInset(ref)` reports the same kind of inset for the space the panel will cover once open, also while it is collapsed. Use it to center content before a panel opens: `useObscuredInset` reports nothing until then. An expanded panel reports what `useObscuredInset` reports.
+`useOpenPanelInset(ref)` reports the same kind of inset for the space the panel will cover once open, also while it is collapsed. Use it to center content before a panel opens: `useObscuredInset` reports nothing until then.
