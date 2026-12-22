@@ -26,8 +26,11 @@ function mockSheetLayout() {
     return this.tagName === "BUTTON" ? 24 : this.tagName === "HEADER" ? 48 : 0;
   });
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-    const height = this.hasAttribute("data-detail-panel") || this.getAttribute("aria-hidden") === "true" ? 320 : 0;
-    return { x: 0, y: 0, width: 0, height, top: 0, left: 0, right: 0, bottom: height, toJSON: () => ({}) } as DOMRect;
+    const isShell = this.hasAttribute("data-detail-panel");
+    const height = isShell || this.getAttribute("aria-hidden") === "true" ? 320 : 0;
+    // The shell sits at the bottom of the canvas.
+    const top = isShell ? 760 - height : 0;
+    return { x: 0, y: top, width: 0, height, top, left: 0, right: 0, bottom: top + height, toJSON: () => ({}) } as DOMRect;
   });
 }
 
@@ -320,21 +323,22 @@ describe("DetailPanel", () => {
       fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
       fireEvent.pointerMove(grabber(), { clientY: 500, isPrimary: true });
       expect(shell()).toHaveAttribute("data-sheet-resizing");
-      fireEvent.pointerUp(grabber(), { clientY: 500, isPrimary: true });
+      // Released short of a rest, so the sheet still has to travel.
+      fireEvent.pointerUp(grabber(), { clientY: 250, isPrimary: true });
       expect(shell()).toHaveAttribute("data-sheet-resizing");
       const end = new Event("transitionend", { bubbles: true });
-      Object.defineProperty(end, "propertyName", { value: "height" });
+      Object.defineProperty(end, "propertyName", { value: "transform" });
       fireEvent(shell(), end);
       expect(shell()).not.toHaveAttribute("data-sheet-resizing");
     });
 
-    it("clears the marker after the fallback when the release moves no height", () => {
+    it("reaches the rest after the fallback when the settle reports no transitionend", () => {
       vi.useFakeTimers();
       try {
         setup();
-        drag(200, 500);
+        drag(200, 250);
         expect(shell()).toHaveAttribute("data-sheet-resizing");
-        vi.advanceTimersByTime(300);
+        act(() => void vi.advanceTimersByTime(300));
         expect(shell()).not.toHaveAttribute("data-sheet-resizing");
       } finally {
         vi.useRealTimers();
@@ -360,6 +364,62 @@ describe("DetailPanel", () => {
       expect(shell().style.height).toBe("");
     });
 
+    function expectAtRest() {
+      expect(shell()).not.toHaveAttribute("data-sheet-resizing");
+      expect([shell().style.height, shell().style.transform, shell().style.willChange, shell().style.transition]).toEqual(["", "", "", ""]);
+    }
+
+    it("returns to its rest when a second pointer aborts the drag", () => {
+      vi.useFakeTimers();
+      try {
+        setup();
+        fireEvent.pointerDown(grabber(), { clientY: 200, pointerId: 1, isPrimary: true });
+        fireEvent.pointerMove(grabber(), { clientY: 500, pointerId: 1, isPrimary: true });
+        fireEvent.pointerDown(grabber(), { clientY: 200, pointerId: 2, isPrimary: false });
+        fireEvent.pointerUp(grabber(), { clientY: 500, pointerId: 1, isPrimary: true });
+        act(() => void vi.advanceTimersByTime(300));
+        expectAtRest();
+        expect(shell()).toHaveClass("max-md:transition-[height,transform]");
+        expect(shell()).toHaveAttribute("data-sheet-position", "peek");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it.each([{ expanded: true }, { collapsed: true }])("drops the drag when the host changes to %o mid-drag", (change) => {
+      const onClose = vi.fn();
+      const panel = (props: object) => (
+        <DetailPanel title="Rock" onClose={onClose} {...props}>
+          <p>body</p>
+        </DetailPanel>
+      );
+      const view = render(panel({}));
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerMove(grabber(), { clientY: 500, isPrimary: true });
+      flushFrames();
+      view.rerender(panel(change));
+      expectAtRest();
+    });
+
+    it("drops the drag when the viewport leaves the sheet layout mid-drag", () => {
+      let sheetViewport = true;
+      const listeners = new Set<() => void>();
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query.includes("max-width") && sheetViewport,
+        addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+        removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+      }));
+      setup();
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      fireEvent.pointerMove(grabber(), { clientY: 500, isPrimary: true });
+      flushFrames();
+      act(() => {
+        sheetViewport = false;
+        listeners.forEach((listener) => listener());
+      });
+      expectAtRest();
+    });
+
     it("leaves a tap without a drag unmarked", () => {
       setup();
       fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
@@ -381,7 +441,8 @@ describe("DetailPanel", () => {
       fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
       fireEvent.pointerMove(grabber(), { clientY: 210, isPrimary: true });
       flushFrames();
-      expect(shell().style.height).toBe("310px");
+      expect(shell().style.transform).toBe("translateY(calc(100% - 310px))");
+      expect(shell().style.height).toBe("100%");
       expect(shell()).not.toHaveClass("max-md:transition-[height,transform]");
     });
 
@@ -394,7 +455,7 @@ describe("DetailPanel", () => {
       expect(shell()).toHaveClass("max-md:transition-[height,transform]");
     });
 
-    it("writes one height per frame, however many moves precede it", () => {
+    it("writes one position per frame, however many moves precede it", () => {
       setup();
       fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
       fireEvent.pointerMove(grabber(), { clientY: 220, isPrimary: true });
@@ -402,10 +463,10 @@ describe("DetailPanel", () => {
       fireEvent.pointerMove(grabber(), { clientY: 260, isPrimary: true });
       expect(frames).toHaveLength(1);
       flushFrames();
-      expect(shell().style.height).toBe("260px");
+      expect(shell().style.transform).toBe("translateY(calc(100% - 260px))");
     });
 
-    it("releases to the nearest rest and drops the inline height", () => {
+    it("releases to the nearest rest and drops the inline styles", () => {
       setup();
       fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
       fireEvent.pointerMove(grabber(), { clientY: 500, isPrimary: true });
@@ -428,6 +489,20 @@ describe("DetailPanel", () => {
       setup();
       drag(200, 215);
       expect(shell()).toHaveAttribute("data-sheet-position", "peek");
+    });
+
+    it("leaves no inline transition when a key lands before the drag renders", () => {
+      vi.useFakeTimers();
+      setup();
+      fireEvent.pointerDown(grabber(), { clientY: 200, isPrimary: true });
+      act(() => {
+        fireEvent.pointerMove(grabber(), { clientY: 500, isPrimary: true });
+        fireEvent.keyDown(grabber(), { key: "ArrowUp" });
+      });
+      act(() => void vi.advanceTimersByTime(300));
+      expect(shell()).not.toHaveAttribute("data-sheet-resizing");
+      expect(shell().getAttribute("style") ?? "").toBe("");
+      vi.useRealTimers();
     });
 
     it("keeps the rest when the drag is cancelled", () => {
