@@ -38,7 +38,8 @@ function measure(panel: HTMLElement): ObscuredInset {
 
 /**
  * One-time read of what `useOpenPanelInset` reports, for use at the time of an action: the hook's value
- * arrives one render after mount. A `null` or unrendered panel covers nothing.
+ * arrives one render after mount. A `null` or unrendered panel covers nothing. Unlike the hook, which holds
+ * the last settled value, a read while a sheet is being resized returns its height at that instant.
  */
 export function measureOpenPanelInset(panel: HTMLElement | null): ObscuredInset {
   // Layout offsets ignore the collapse transform, so this is the space the panel covers once open.

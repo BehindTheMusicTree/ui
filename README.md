@@ -81,4 +81,4 @@ panel transitions finish.
 
 `useOpenPanelInset(ref)` reports the same kind of inset for the space the panel will cover once open, also while it is collapsed. Use it to center content before a panel opens: `useObscuredInset` reports nothing until then.
 
-The hook's value arrives one render after mount. For a read at the time of an action, such as content that mounts together with the panel, call `measureOpenPanelInset(ref.current)`.
+The hook's value arrives one render after mount. For a read at the time of an action, such as content that mounts together with the panel, call `measureOpenPanelInset(ref.current)`. Unlike the hook, which holds the last settled value, a read while a sheet is being resized returns its height at that instant.
