@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.42.1](https://github.com/BehindTheMusicTree/ui/compare/v0.42.0...v0.42.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **detail-panel:** move the dragged sheet by transform ([#162](https://github.com/BehindTheMusicTree/ui/issues/162)) ([68c1244](https://github.com/BehindTheMusicTree/ui/commit/68c12440a18e8a290cf2a5cdddf3ef03f654b0ac))
+
 ## [0.42.0](https://github.com/BehindTheMusicTree/ui/compare/v0.41.0...v0.42.0) (2026-12-22)
 
 
