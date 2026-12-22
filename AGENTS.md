@@ -15,5 +15,4 @@ manages release-please, release tags and npm Trusted Publishing; do not edit
 
 `pnpm build` and `pnpm lint` validate the workspace. `pnpm test` currently only
 prints `no tests yet`; it is not a behavioral test suite. For visual checks use
-the project launch skill in `.agents/skills/launch/SKILL.md`, shared with Claude
-through `.claude/skills/launch`.
+the project launch skill in `.agents/skills/launch/SKILL.md`.

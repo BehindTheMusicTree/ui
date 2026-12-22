@@ -7,7 +7,6 @@ dist
 .env.local
 .local/
 coverage/
-.claude/worktrees/
 
 # graphify
 graphify-out/
