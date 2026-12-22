@@ -3,6 +3,17 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.40.0](https://github.com/BehindTheMusicTree/ui/compare/v0.39.0...v0.40.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* **detail-panel:** compact sheet header with grouped circles ([#153](https://github.com/BehindTheMusicTree/ui/issues/153))
+
+### Features
+
+* **detail-panel:** compact sheet header with grouped circles ([#153](https://github.com/BehindTheMusicTree/ui/issues/153)) ([1f3d290](https://github.com/BehindTheMusicTree/ui/commit/1f3d29011cbf53f6d42c2dd436c078dee79c5258))
+
 ## [0.39.0](https://github.com/BehindTheMusicTree/ui/compare/v0.38.3...v0.39.0) (2026-12-22)
 
 
