@@ -218,6 +218,13 @@ describe("measureOpenPanelInset", () => {
     expect(measureOpenPanelInset(panel)).toEqual({ bottom: 312 });
   });
 
+  it("measures a dragged sheet where its transform puts it", () => {
+    sheetViewport = true;
+    const panel = collapsedPanel({ side: "left", sheet: "true", sheetResizing: "" }, { offsetTop: 0 }, { clientHeight: 780 });
+    panel.getBoundingClientRect = () => rect({ top: 468 });
+    expect(measureOpenPanelInset(panel)).toEqual({ bottom: 312 });
+  });
+
   it("measures a collapsed side panel as open", () => {
     const panel = collapsedPanel({ side: "left" }, { offsetLeft: 0, offsetWidth: 408 }, { clientWidth: 1400 });
     expect(measureOpenPanelInset(panel)).toEqual({ left: 408 });

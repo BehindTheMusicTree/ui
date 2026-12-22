@@ -1,6 +1,7 @@
 "use client";
 
 import { RefObject, useEffect, useState } from "react";
+import { visibleSheetHeight } from "./sheet-geometry";
 import { isSheetViewport } from "./useSheetViewport";
 
 export interface ObscuredInset {
@@ -48,6 +49,8 @@ export function measureOpenPanelInset(panel: HTMLElement | null): ObscuredInset 
   if (!(canvas instanceof HTMLElement)) return {};
   switch (coveredEdge(panel)) {
     case "bottom":
+      // A dragged sheet moves by transform, which layout offsets ignore.
+      if (panel.hasAttribute("data-sheet-resizing")) return { bottom: Math.max(0, Math.round(visibleSheetHeight(panel, canvas))) };
       return { bottom: Math.max(0, canvas.clientHeight - panel.offsetTop) };
     case "right":
       return { right: Math.max(0, canvas.clientWidth - panel.offsetLeft) };
