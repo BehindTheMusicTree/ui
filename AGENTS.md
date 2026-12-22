@@ -13,6 +13,7 @@ Read `CONTRIBUTING.md` for branching, validation and releases. Branch from
 manages release-please, release tags and npm Trusted Publishing; do not edit
 `CHANGELOG.md` by hand, release-please generates it from commit titles.
 
-`pnpm build` and `pnpm lint` validate the workspace. `pnpm test` currently only
-prints `no tests yet`; it is not a behavioral test suite. For visual checks use
-the project launch skill in `.agents/skills/launch/SKILL.md`.
+`pnpm build` and `pnpm lint` validate the workspace. `pnpm test` runs the Vitest
+suite with coverage, which CI checks against the organization thresholds, and
+`pnpm test:browser` runs the Playwright specs. For visual checks use the project
+launch skill in `.agents/skills/launch/SKILL.md`.

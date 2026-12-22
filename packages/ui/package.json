@@ -29,7 +29,7 @@
     "prebuild": "rm -rf dist",
     "build": "tsup && node scripts/check-boundary.mjs",
     "lint": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "test:watch": "vitest"
   },
   "peerDependencies": {
@@ -56,6 +56,7 @@
     "@testing-library/user-event": "^14.6.8",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
+    "@vitest/coverage-v8": "4.1.11",
     "happy-dom": "^21.0.4",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",

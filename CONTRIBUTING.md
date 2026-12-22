@@ -78,7 +78,7 @@ genre...) code. If a component needs that kind of dependency, it belongs in
 ```bash
 pnpm build   # tsup: ESM + CJS + .d.ts
 pnpm lint    # tsc --noEmit across the workspace
-pnpm test    # Vitest component tests
+pnpm test    # Vitest component tests, with coverage
 ```
 
 All must pass before opening a PR.
