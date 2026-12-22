@@ -110,7 +110,7 @@ test("a touch drag starting on a header control does not resize the sheet", asyn
   await page.goto("/?panelCover");
   const grabber = page.getByRole("button", { name: "Resize panel" });
 
-  await touchDrag(page, centerOf((await page.getByRole("button", { name: "Toggle width" }).boundingBox())!), -120);
+  await touchDrag(page, centerOf((await page.getByRole("button", { name: "Share" }).boundingBox())!), -120);
   await expect(grabber).toHaveAttribute("aria-expanded", "false");
 });
 

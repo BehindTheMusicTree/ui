@@ -24,7 +24,11 @@ export function PanelCoverDemo() {
         <DetailPanel ref={panelRef} collapsed={collapsed} title="Cover demo" titleInSearch onClose={() => setClosed(true)}
           expanded={expanded} onExpandedChange={setExpanded}
           headerAccent={params.has("accent") ? { background: "#6b7280", color: "#ffffff" } : undefined}
-          headerActions={<ActionCircleButton aria-label="Toggle width" icon={<span aria-hidden="true">↔</span>} onClick={() => setExpanded(!expanded)} />}
+          headerActions={<ActionCircleButton aria-label="Share" icon={<span aria-hidden="true">↗</span>} />}
+          edgeTab={params.has("edgeTab") ? {
+            edge: { label: collapsed ? "Show panel" : "Hide panel", onClick: () => setCollapsed(!collapsed) },
+            center: collapsed ? null : { label: "Extend panel", onClick: () => setExpanded(true) },
+          } : undefined}
           aside={<p>Family column</p>}
           cover={params.has("noCover") ? undefined : (
             <img alt="Demo cover" style={{ display: "block", width: "100%", height: coverHeight, objectFit: "cover" }}

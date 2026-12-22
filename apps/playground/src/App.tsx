@@ -66,7 +66,7 @@ function DetailPanelDemo() {
             aside={<PanelSection title="Aside">Artists</PanelSection>}
             edgeTab={{
               edge: { label: collapsed ? "Show panel" : "Hide panel", onClick: () => setCollapsed(!collapsed) },
-              center: { label: "Expand panel", onClick: () => setExpanded(!expanded), expanded },
+              center: collapsed ? null : { label: "Extend panel", onClick: () => setExpanded(true) },
             }}
           >
             <PanelSection title="About">Detail panel body.</PanelSection>

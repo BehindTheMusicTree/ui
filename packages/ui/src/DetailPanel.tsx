@@ -15,11 +15,12 @@ import {
   useRef,
   useState,
 } from "react";
-import { X } from "lucide-react";
+import { Maximize2, Minimize2, X } from "lucide-react";
 import { cn } from "./class-name";
 import { IconButton } from "./IconButton";
 import { ActionCircleButton } from "./ActionCircleButton";
 import { PanelEdgeTab, PanelEdgeTabProps } from "./PanelEdgeTab";
+import { useSheetLayout } from "./useSheetLayout";
 import { isSheetViewport, useSheetViewport } from "./useSheetViewport";
 
 // A measured drag follows the finger from this distance; shorter movements stay taps.
@@ -113,7 +114,7 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   /**
    * Extra header controls, rendered between the title and the close button. Below `md`, a `sheet` panel groups them and
    * Close as circles colored from `headerAccent`, so pass `ActionCircleButton`s there. The group keeps a 44px target per
-   * control and aligns the visible 32px circles, not their targets.
+   * control and aligns the visible 32px circles, not their targets. Do not add an expand button: see `onExpandedChange`.
    */
   headerActions?: ReactNode;
   /** Header controls rendered before the title (e.g. a "previous" button). */
@@ -135,11 +136,19 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   cover?: ReactNode;
   /** Grows the panel across the canvas up to the opposite column; `aside` becomes a second column. */
   expanded?: boolean;
-  /** Called when Escape leaves expanded mode. */
+  /**
+   * Makes the panel expandable. The header then shows an "Extend panel" / "Shrink panel" control before Close, wherever
+   * no edge tab can carry it: on a `sheet` panel below `md` or inside a `data-sheet-viewport` host, and at any width
+   * without an `edgeTab`. Called by that control, by the "Shrink panel" edge tab and by Escape.
+   */
   onExpandedChange?: (expanded: boolean) => void;
   /** Second column shown only while `expanded`; hosts render it inside `children` otherwise. */
   aside?: ReactNode;
-  /** Tab attached to the panel's inner edge; it moves with the panel when collapsed. */
+  /**
+   * Tab attached to the panel's inner edge; it moves with the panel when collapsed. With `onExpandedChange`, offer
+   * "Extend panel" here for widths from `md`: the panel replaces the tab with "Shrink panel" while expanded, and drops
+   * it from an open panel whose header carries the control.
+   */
   edgeTab?: Omit<PanelEdgeTabProps, "side" | "className">;
   /**
    * Below `md`, or inside a `data-sheet-viewport` host, the panel becomes a bottom sheet with a drag handle. It rests
@@ -201,6 +210,9 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   const sheetViewport = useSheetViewport();
   // Keyed on `sheet`, not `isSheet`: expanding the panel below md keeps the same controls.
   const groupsActions = sheet && sheetViewport;
+  // Unlike `sheetViewport`, this follows a `data-sheet-viewport` host, where the edge tab is hidden too.
+  const inSheetLayout = useSheetLayout(panelRef);
+  const headerExpands = onExpandedChange != null && ((sheet && inSheetLayout) || !edgeTab);
   const isLeft = side === "left";
 
   // `inert` is a boolean attribute in React 19 but an unknown string one in 18 (the peer range covers both).
@@ -453,6 +465,25 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
       <X aria-hidden="true" className="h-4 w-4" />
     </IconButton>
   );
+  const ExpandIcon = expanded ? Minimize2 : Maximize2;
+  const expandProps = headerExpands && {
+    "aria-label": expanded ? "Shrink panel" : "Extend panel",
+    onClick: () => onExpandedChange(!expanded),
+  };
+  const expandButton = expandProps && (groupsActions ? (
+    <ActionCircleButton {...expandProps} icon={<ExpandIcon aria-hidden="true" className="h-5 w-5" />} />
+  ) : (
+    <IconButton {...expandProps} style={accentStyle && { color: "inherit" }}>
+      <ExpandIcon aria-hidden="true" className="h-4 w-4" />
+    </IconButton>
+  ));
+  // An open panel never offers the same action twice; an expanded one only offers to shrink.
+  const tab =
+    headerExpands && !collapsed
+      ? undefined
+      : expanded && !collapsed && onExpandedChange
+        ? { edge: { label: "Shrink panel", onClick: () => onExpandedChange(false) }, center: null }
+        : edgeTab;
   const actionGroupStyle = groupsActions
     ? ({
         ...(headerAccent && {
@@ -592,11 +623,13 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
                 style={actionGroupStyle}
               >
                 {headerActions}
+                {expandButton}
                 {closeButton}
               </div>
             ) : (
               <>
                 {headerActions}
+                {expandButton}
                 {closeButton}
               </>
             )}
@@ -617,7 +650,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
             ) : body}
           </div>
         </aside>
-        {edgeTab && (
+        {tab && (
           <div
             className={cn(
               "absolute top-1/2 -translate-y-1/2",
@@ -625,7 +658,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
               isSheet && "max-md:hidden [[data-sheet-viewport]_&]:hidden",
             )}
           >
-            <PanelEdgeTab side={side} controls={panelId} {...edgeTab} />
+            <PanelEdgeTab side={side} controls={panelId} {...tab} />
           </div>
         )}
       </div>
