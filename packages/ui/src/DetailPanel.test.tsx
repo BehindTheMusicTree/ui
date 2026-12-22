@@ -169,6 +169,11 @@ describe("DetailPanel", () => {
       expect(screen.getByRole("banner")).not.toHaveClass("border-b");
     });
 
+    it("keeps the hairline when cover is a boolean that renders nothing", () => {
+      setup({ cover: false });
+      expect(screen.getByRole("banner")).toHaveClass("border-b", "border-[var(--color-border)]");
+    });
+
     it("draws no hairline under a cover header that is not floating", () => {
       setup({ cover: <img src="/cover.jpg" alt="Rock cover" /> });
       expect(screen.getByRole("banner")).not.toHaveClass("border-b");
