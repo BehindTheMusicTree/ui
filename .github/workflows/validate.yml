@@ -26,18 +26,27 @@ jobs:
       - run: pnpm build
       - run: pnpm lint
       - run: pnpm test
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: coverage-ui
+          path: packages/ui/coverage/lcov.info
+          if-no-files-found: error
 
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:browser
 
+  coverage:
+    needs: build
+    uses: BehindTheMusicTree/github-workflows/.github/workflows/coverage.yml@6a6116b95761f256ea4e4cba55113234eff426c5 # v7.0.0
+
   tests-success:
     timeout-minutes: 10
     name: Tests success
-    needs: build
+    needs: [build, coverage]
     if: always()
     runs-on: ubuntu-24.04
     steps:
-      - name: Require build, lint and tests to pass
+      - name: Require build, lint, tests and coverage to pass
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: jq -e 'all(.[]; .result == "success")' <<<"$NEEDS"
