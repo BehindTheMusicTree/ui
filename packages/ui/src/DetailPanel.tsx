@@ -20,7 +20,7 @@ import { cn } from "./class-name";
 import { IconButton } from "./IconButton";
 import { ActionCircleButton } from "./ActionCircleButton";
 import { PanelEdgeTab, PanelEdgeTabProps } from "./PanelEdgeTab";
-import { isSheetViewport } from "./useSheetViewport";
+import { isSheetViewport, useSheetViewport } from "./useSheetViewport";
 
 // A measured drag follows the finger from this distance; shorter movements stay taps.
 const SHEET_DRAG_INTENT_PX = 6;
@@ -32,6 +32,8 @@ const SHEET_TAP_SLOP_PX = 12;
 const SHEET_RESIZE_SETTLE_FALLBACK_MS = 300;
 // Controls keep their taps as clicks, so a drag starting on one must not resize the sheet.
 const SHEET_DRAG_IGNORE_SELECTOR = "a[href],button,input,select,textarea,label,summary,[contenteditable]:not([contenteditable='false']),[role='button'],[role='link'],[role='checkbox'],[role='switch'],[role='tab'],[role='menuitem'],[role='slider']";
+// Visible space between header circles, and between Close and the panel's edge. At least 12px, or the 44px targets overlap.
+const HEADER_ACTION_GAP = "15px";
 // Owns the panel's horizontal margin and the vertical rhythm between sections; see the DetailPanel doc.
 const BODY_FLOW = "flex flex-col gap-panel-gap px-panel-x pt-2 pb-4 [&>*]:shrink-0";
 const SCROLL_AREA = "[scrollbar-color:var(--color-text-muted)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-0 [&::-webkit-scrollbar-thumb]:bg-[var(--color-text-muted)]";
@@ -108,15 +110,12 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   side?: "left" | "right";
   /** Slides the panel out of view and makes it inert. */
   collapsed?: boolean;
-  /** Extra header controls, rendered between the title and the close button. */
-  headerActions?: ReactNode;
   /**
-   * Groups the header actions and Close as circles on one row: `surface` and `foreground` color them. `gap` is the
-   * visible space between circles and between Close and the panel's right edge; circles are 32px. Coarse pointers keep
-   * a 44px target per control, which the group spaces out and pulls into the header padding to keep that visible gap.
-   * `gap` must be at least 12px: below that the 44px cells would overlap.
+   * Extra header controls, rendered between the title and the close button. Below `md`, a `sheet` panel groups them and
+   * Close as circles colored from `headerAccent`, so pass `ActionCircleButton`s there. The group keeps a 44px target per
+   * control and aligns the visible 32px circles, not their targets.
    */
-  headerActionGroup?: { surface: string; foreground: string; gap: string };
+  headerActions?: ReactNode;
   /** Header controls rendered before the title (e.g. a "previous" button). */
   headerStart?: ReactNode;
   /** Header colors, for content that tints the header (e.g. a genre's fill). */
@@ -153,9 +152,8 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   children: ReactNode;
   className?: string;
   /**
-   * A bottom sheet's header gets compact vertical padding (`max-md:py-1`) when `compactSheetHeader` applies. Inside a
-   * `data-sheet-viewport` host that padding is `[[data-sheet-viewport]_&]:py-1` at every width, so a `max-md:py-*` class
-   * here does not override it; use `[[data-sheet-viewport]_&]:py-*` instead. A full sheet with `titleInSearch` outside a
+   * A bottom sheet's header has no vertical padding (`max-md:py-0`) when `compactSheetHeader` applies. Inside a
+   * `data-sheet-viewport` host it is `[[data-sheet-viewport]_&]:py-1` at every width, so a `max-md:py-*` class here does not override it; use `[[data-sheet-viewport]_&]:py-*` instead. A full sheet with `titleInSearch` outside a
    * search layout gets `pt-search-clear` instead of compact padding.
    */
   headerClassName?: string;
@@ -176,7 +174,6 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     side = "left",
     collapsed = false,
     headerActions,
-    headerActionGroup,
     headerStart,
     headerAccent,
     titleInSearch = false,
@@ -201,6 +198,9 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   const titleId = `${panelId}-title`;
   const panelRef = useRef<HTMLElement>(null);
   const isSheet = sheet && !expanded;
+  const sheetViewport = useSheetViewport();
+  // Keyed on `sheet`, not `isSheet`: expanding the panel below md keeps the same controls.
+  const groupsActions = sheet && sheetViewport;
   const isLeft = side === "left";
 
   // `inert` is a boolean attribute in React 19 but an unknown string one in 18 (the peer range covers both).
@@ -433,7 +433,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     ? ({ "--panel-header-bg": headerAccent.background, "--panel-header-fg": headerAccent.color } as CSSProperties)
     : undefined;
 
-  const closeButton = headerActionGroup ? (
+  const closeButton = groupsActions ? (
     <ActionCircleButton
       aria-label="Close"
       onClick={onClose}
@@ -445,7 +445,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
       aria-label="Close"
       onClick={onClose}
       className={cn(
-        isSheet && "max-md:translate-x-1 [[data-sheet-viewport]_&]:translate-x-1",
+        isSheet && "[[data-sheet-viewport]_&]:translate-x-1",
         titleInSearch && "md:[&:not([data-sheet-viewport]_*)]:hidden",
       )}
       style={accentStyle && { color: "inherit" }}
@@ -453,13 +453,15 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
       <X aria-hidden="true" className="h-4 w-4" />
     </IconButton>
   );
-  const actionGroupStyle = headerActionGroup
+  const actionGroupStyle = groupsActions
     ? ({
-        "--action-button-surface": headerActionGroup.surface,
-        "--action-button-fg": headerActionGroup.foreground,
+        ...(headerAccent && {
+          "--action-button-surface": `color-mix(in srgb, ${headerAccent.background} 88%, white)`,
+          "--action-button-fg": headerAccent.color,
+        }),
         "--action-button-disk": "2rem",
-        gap: `calc(${headerActionGroup.gap} - var(--layout-touch-target) + var(--action-button-disk))`,
-        marginRight: `calc(${headerActionGroup.gap} - (var(--layout-touch-target) - var(--action-button-disk)) / 2 - var(--layout-panel-pad-x))`,
+        gap: `calc(${HEADER_ACTION_GAP} - var(--layout-touch-target) + var(--action-button-disk))`,
+        marginRight: `calc(${HEADER_ACTION_GAP} - (var(--layout-touch-target) - var(--action-button-disk)) / 2 - var(--layout-panel-pad-x))`,
       } as CSSProperties)
     : undefined;
 
@@ -545,7 +547,8 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
               onKeyDown={onGrabberKeyDown}
               onClick={onGrabberClick}
               style={overlayHeader ? overlayAccentStyle : accentStyle}
-              className={cn("hidden h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center text-[var(--color-text-muted)] before:h-1 before:w-9 before:rounded-full before:bg-current before:opacity-40 before:content-[''] max-md:flex [[data-sheet-viewport]_&]:flex", overlayHeader && "max-md:bg-[var(--panel-header-bg)] max-md:text-[var(--panel-header-fg)] [[data-sheet-viewport]_&]:bg-[var(--panel-header-bg)] [[data-sheet-viewport]_&]:text-[var(--panel-header-fg)]")}
+              // Ends where the rounded corner does below md; the pseudo-element keeps a 24px target without adding height.
+              className={cn("relative hidden h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center text-[var(--color-text-muted)] before:h-1 before:w-9 before:rounded-full before:bg-current before:opacity-40 before:content-[''] after:absolute after:inset-x-0 after:top-0 after:h-6 after:content-[''] max-md:h-[var(--radius-panel)] max-md:flex [[data-sheet-viewport]_&]:h-6 [[data-sheet-viewport]_&]:flex", overlayHeader && "max-md:bg-[var(--panel-header-bg)] max-md:text-[var(--panel-header-fg)] [[data-sheet-viewport]_&]:bg-[var(--panel-header-bg)] [[data-sheet-viewport]_&]:text-[var(--panel-header-fg)]")}
             />
           )}
           <header
@@ -559,7 +562,9 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
               "flex shrink-0 items-center gap-2 px-panel-x pb-2 pt-4",
               // A cover-backed header sits on the image, so no rule is drawn under it at any width.
               !hasCover && "border-b border-[var(--color-border)]",
-              compactSheetHeader && "max-md:py-1 [[data-sheet-viewport]_&]:py-1",
+              compactSheetHeader && "max-md:items-start max-md:py-0 [[data-sheet-viewport]_&]:items-center [[data-sheet-viewport]_&]:py-1",
+              // Keeps the controls above the part of the grabber's target that overlaps the header.
+              isSheet && "max-md:[&>:not(h2)]:relative",
               // Overlaps the grabber by a pixel: two same-colored boxes meeting at a fractional offset can leave a light seam.
               isSheet && "max-md:-mt-px [[data-sheet-viewport]_&]:-mt-px",
               // Stops the browser from taking the vertical gesture for a scroll, which would cancel the drag.
@@ -576,8 +581,16 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
             <h2 id={titleId} className={cn("min-w-0 flex-1 break-words text-title", titleInSearch && "md:[&:not([data-sheet-viewport]_*)]:sr-only")}>
               {title}
             </h2>
-            {headerActionGroup ? (
-              <div className="flex shrink-0 items-center" data-action-circle-group="" style={actionGroupStyle}>
+            {groupsActions ? (
+              <div
+                className={cn(
+                  "flex shrink-0 items-center",
+                  // The circle is centred in its 44px target, so the target aligns it to the top.
+                  compactSheetHeader && "max-md:[&>button]:items-start [[data-sheet-viewport]_&]:[&>button]:items-center",
+                )}
+                data-action-circle-group=""
+                style={actionGroupStyle}
+              >
                 {headerActions}
                 {closeButton}
               </div>

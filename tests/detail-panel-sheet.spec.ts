@@ -119,3 +119,12 @@ test("header controls still respond to taps", async ({ page }) => {
   await page.getByRole("button", { name: "Close" }).tap();
   await expect(page.getByText("Panel closed")).toBeVisible();
 });
+
+test("the grabber keeps a 24px target below its visible height", async ({ page }) => {
+  await page.goto("/?panelCover");
+  const grabber = page.getByRole("button", { name: "Resize panel" });
+  const box = (await grabber.boundingBox())!;
+  expect(box.height).toBeLessThan(20);
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + 20);
+  await expect(grabber).toHaveAttribute("aria-expanded", "true");
+});
