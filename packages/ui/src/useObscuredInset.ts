@@ -38,8 +38,10 @@ function measure(panel: HTMLElement): ObscuredInset {
 
 // Layout offsets ignore the collapse transform, so this is the space the panel covers once open.
 function measureOpen(panel: HTMLElement): ObscuredInset {
+  // An expanded panel is already open, so its rect is what it covers.
+  if (panel.dataset.expanded === "true") return measure(panel);
   const canvas = panel.offsetParent;
-  if (!(canvas instanceof HTMLElement) || panel.dataset.expanded === "true") return {};
+  if (!(canvas instanceof HTMLElement)) return {};
   switch (coveredEdge(panel)) {
     case "bottom":
       return { bottom: Math.max(0, canvas.clientHeight - panel.offsetTop) };
@@ -100,7 +102,7 @@ export function useObscuredInset(ref: RefObject<HTMLElement | null>): ObscuredIn
 /**
  * The part of the canvas the `DetailPanel` covers once it is open, also while it is collapsed. Use it to
  * center content in the space the open panel leaves visible, before the panel has opened. An expanded
- * panel covers the canvas, so it reports nothing. Same ref and mounting rules as `useObscuredInset`.
+ * panel is already open, so it reports what `useObscuredInset` reports. Same ref and mounting rules as `useObscuredInset`.
  */
 export function useOpenPanelInset(ref: RefObject<HTMLElement | null>): ObscuredInset {
   return useMeasuredInset(ref, measureOpen);
