@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { useRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useObscuredInset } from "./useObscuredInset";
+import { useObscuredInset, useOpenPanelInset } from "./useObscuredInset";
 
 const rect = (r: Partial<DOMRect>) => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, ...r }) as DOMRect;
 
@@ -136,5 +136,66 @@ describe("useObscuredInset", () => {
   it("reports nothing while collapsed", () => {
     render(<Probe data={{ side: "left", collapsed: "true", sheet: "false" }} panel={rect({ left: -400, right: 0 })} canvas={canvas} />);
     expect(screen.getByRole("status")).toHaveTextContent("{}");
+  });
+});
+
+function OpenProbe({ data, layout, canvasSize, edge }: {
+  data: Record<string, string>;
+  layout: { top?: number; left?: number; width?: number; height?: number };
+  canvasSize: { width: number; height: number };
+  edge?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const inset = useOpenPanelInset(ref);
+  return (
+    <div data-testid="canvas" ref={(el) => {
+        if (el) Object.defineProperties(el, { clientWidth: { value: canvasSize.width }, clientHeight: { value: canvasSize.height } });
+      }}>
+      <div
+        ref={(el) => {
+          (ref as { current: HTMLDivElement | null }).current = el;
+          if (!el) return;
+          if (edge) el.style.setProperty("--detail-panel-obscured-edge", edge);
+          else el.style.removeProperty("--detail-panel-obscured-edge");
+          Object.defineProperties(el, {
+            offsetTop: { configurable: true, value: layout.top ?? 0 },
+            offsetLeft: { configurable: true, value: layout.left ?? 0 },
+            offsetWidth: { configurable: true, value: layout.width ?? 0 },
+            offsetHeight: { configurable: true, value: layout.height ?? 0 },
+            offsetParent: { configurable: true, get: () => el.parentElement },
+          });
+        }}
+        {...Object.fromEntries(Object.entries(data).map(([k, v]) => [`data-${k}`, v]))}
+      />
+      <output>{JSON.stringify(inset)}</output>
+    </div>
+  );
+}
+
+describe("useOpenPanelInset", () => {
+  it("reports the bottom a collapsed sheet will cover once open", () => {
+    sheetViewport = true;
+    render(<OpenProbe data={{ side: "left", collapsed: "true", sheet: "true" }} layout={{ top: 468, height: 312 }} canvasSize={{ width: 390, height: 780 }} />);
+    expect(screen.getByRole("status")).toHaveTextContent('{"bottom":312}');
+  });
+
+  it("reports the left edge of a collapsed side panel once open", () => {
+    render(<OpenProbe data={{ side: "left", collapsed: "true", sheet: "false" }} layout={{ left: 0, width: 408 }} canvasSize={{ width: 1400, height: 900 }} />);
+    expect(screen.getByRole("status")).toHaveTextContent('{"left":408}');
+  });
+
+  it("reports the right edge of a collapsed right panel once open", () => {
+    render(<OpenProbe data={{ side: "right", collapsed: "true", sheet: "false" }} layout={{ left: 900, width: 400 }} canvasSize={{ width: 1400, height: 900 }} />);
+    expect(screen.getByRole("status")).toHaveTextContent('{"right":500}');
+  });
+
+  it("reports the open coverage of an expanded panel", () => {
+    render(<OpenProbe data={{ side: "left", collapsed: "false", expanded: "true" }} layout={{ left: 0, width: 1200 }} canvasSize={{ width: 1400, height: 900 }} />);
+    expect(screen.getByRole("status")).toHaveTextContent('{"left":1200}');
+  });
+
+  it("reports the open coverage of an expanded panel while collapsed", () => {
+    render(<OpenProbe data={{ side: "left", collapsed: "true", expanded: "true" }} layout={{ left: 0, width: 1200 }} canvasSize={{ width: 1400, height: 900 }} />);
+    expect(screen.getByRole("status")).toHaveTextContent('{"left":1200}');
   });
 });
