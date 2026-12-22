@@ -36,8 +36,13 @@ function measure(panel: HTMLElement): ObscuredInset {
   }
 }
 
-// Layout offsets ignore the collapse transform, so this is the space the panel covers once open.
-function measureOpen(panel: HTMLElement): ObscuredInset {
+/**
+ * One-time read of what `useOpenPanelInset` reports, for use at the time of an action: the hook's value
+ * arrives one render after mount. A `null` or unrendered panel covers nothing.
+ */
+export function measureOpenPanelInset(panel: HTMLElement | null): ObscuredInset {
+  // Layout offsets ignore the collapse transform, so this is the space the panel covers once open.
+  if (!panel) return {};
   const canvas = panel.offsetParent;
   if (!(canvas instanceof HTMLElement)) return {};
   switch (coveredEdge(panel)) {
@@ -103,5 +108,5 @@ export function useObscuredInset(ref: RefObject<HTMLElement | null>): ObscuredIn
  * mounting rules as `useObscuredInset`.
  */
 export function useOpenPanelInset(ref: RefObject<HTMLElement | null>): ObscuredInset {
-  return useMeasuredInset(ref, measureOpen);
+  return useMeasuredInset(ref, measureOpenPanelInset);
 }

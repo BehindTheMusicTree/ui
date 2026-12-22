@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { useRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useObscuredInset, useOpenPanelInset } from "./useObscuredInset";
+import { measureOpenPanelInset, useObscuredInset, useOpenPanelInset } from "./useObscuredInset";
 
 const rect = (r: Partial<DOMRect>) => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, ...r }) as DOMRect;
 
@@ -197,5 +197,33 @@ describe("useOpenPanelInset", () => {
   it("reports the open coverage of an expanded panel while collapsed", () => {
     render(<OpenProbe data={{ side: "left", collapsed: "true", expanded: "true" }} layout={{ left: 0, width: 1200 }} canvasSize={{ width: 1400, height: 900 }} />);
     expect(screen.getByRole("status")).toHaveTextContent('{"left":1200}');
+  });
+});
+
+describe("measureOpenPanelInset", () => {
+  function collapsedPanel(data: Record<string, string>, layout: Record<string, number>, canvasSize: Record<string, number>) {
+    const host = document.createElement("div");
+    const panel = document.createElement("div");
+    host.appendChild(panel);
+    Object.assign(panel.dataset, { collapsed: "true", ...data });
+    for (const [key, value] of Object.entries(canvasSize)) Object.defineProperty(host, key, { value });
+    for (const [key, value] of Object.entries(layout)) Object.defineProperty(panel, key, { value });
+    Object.defineProperty(panel, "offsetParent", { value: host });
+    return panel;
+  }
+
+  it("measures a collapsed sheet as open", () => {
+    sheetViewport = true;
+    const panel = collapsedPanel({ side: "left", sheet: "true" }, { offsetTop: 468 }, { clientHeight: 780 });
+    expect(measureOpenPanelInset(panel)).toEqual({ bottom: 312 });
+  });
+
+  it("measures a collapsed side panel as open", () => {
+    const panel = collapsedPanel({ side: "left" }, { offsetLeft: 0, offsetWidth: 408 }, { clientWidth: 1400 });
+    expect(measureOpenPanelInset(panel)).toEqual({ left: 408 });
+  });
+
+  it("reports nothing without a panel", () => {
+    expect(measureOpenPanelInset(null)).toEqual({});
   });
 });
