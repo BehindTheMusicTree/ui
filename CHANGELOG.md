@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.41.0](https://github.com/BehindTheMusicTree/ui/compare/v0.40.0...v0.41.0) (2026-12-22)
+
+
+### Features
+
+* **detail-panel:** provide the extend control in the sheet header ([#156](https://github.com/BehindTheMusicTree/ui/issues/156)) ([ea0245c](https://github.com/BehindTheMusicTree/ui/commit/ea0245ccb086bf4d4a04bf4cdc673e881824f992))
+
 ## [0.40.0](https://github.com/BehindTheMusicTree/ui/compare/v0.39.0...v0.40.0) (2026-12-22)
 
 
