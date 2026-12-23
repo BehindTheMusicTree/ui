@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.45.0](https://github.com/BehindTheMusicTree/ui/compare/v0.44.0...v0.45.0) (2026-12-23)
+
+
+### Features
+
+* **detail-panel:** apply the host sheet layout to panel actions ([#171](https://github.com/BehindTheMusicTree/ui/issues/171)) ([4481a74](https://github.com/BehindTheMusicTree/ui/commit/4481a744591ce3447492ad8eda47ff0bb9aa4605))
+
 ## [0.44.0](https://github.com/BehindTheMusicTree/ui/compare/v0.43.0...v0.44.0) (2026-12-23)
 
 
