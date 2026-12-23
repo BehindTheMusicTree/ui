@@ -21,11 +21,18 @@ test("mobile header above the cover draws no hairline", async ({ page }) => {
 });
 
 test.describe("compact sheet header", () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test.use({ hasTouch: true });
 
-  for (const accent of ["", "&accent"]) {
-    test(`the title and circles start at its top, under a corner-high handle${accent && " with an accent"}`, async ({ page }) => {
-      await page.goto(`/?panelCover${accent}`);
+  for (const [name, width, height, query] of [
+    ["at 390px", 390, 844, ""],
+    ["at 390px with an accent", 390, 844, "&accent"],
+    ["inside a sheet-viewport host at 667px", 667, 375, "&sheetViewport"],
+    ["inside a sheet-viewport host at 932px", 932, 430, "&sheetViewport"],
+    ["inside a sheet-viewport host at 932px with an accent", 932, 430, "&sheetViewport&accent"],
+  ] as const) {
+    test(`the title and circles start at its top, under a corner-high handle ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`/?panelCover${query}`);
       const header = page.locator("[data-detail-panel] header");
       const top = (await header.boundingBox())!.y;
       expect((await header.getByRole("heading").boundingBox())!.y - top).toBeLessThan(2);
@@ -35,6 +42,11 @@ test.describe("compact sheet header", () => {
       for (const action of await actions.all()) {
         expect((await action.boundingBox())!.height).toBe(44);
         expect((await action.locator("> span").boundingBox())!.y - top).toBeLessThan(2);
+        // The handle's 24px target reaches over the header, and must not take the top of a control.
+        expect(await action.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + 4));
+        })).toBe(true);
       }
 
       const handle = await page.getByRole("button", { name: "Resize panel" }).evaluate((el) => {
@@ -46,19 +58,6 @@ test.describe("compact sheet header", () => {
       });
       expect(handle.radius).toBeGreaterThan(0);
       expect(Math.abs(handle.bottom - handle.radius)).toBeLessThanOrEqual(0.5);
-    });
-  }
-
-  for (const width of [667, 932]) {
-    test(`a sheet-viewport host keeps the padded header and 24px handle at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 430 });
-      await page.goto("/?panelCover&sheetViewport");
-      const header = page.locator("[data-detail-panel] header");
-      await expect(header).toHaveCSS("padding-top", "4px");
-      await expect(header).toHaveCSS("padding-bottom", "4px");
-      await expect(header).toHaveCSS("align-items", "center");
-      await expect(header.getByRole("button", { name: "Close" })).toHaveCSS("align-items", "center");
-      expect((await page.getByRole("button", { name: "Resize panel" }).boundingBox())!.height).toBe(24);
     });
   }
 });

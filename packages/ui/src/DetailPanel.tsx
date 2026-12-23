@@ -181,7 +181,7 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   className?: string;
   /**
    * A bottom sheet's header has no vertical padding (`max-md:py-0`) when `compactSheetHeader` applies. Inside a
-   * `data-sheet-viewport` host it is `[[data-sheet-viewport]_&]:py-1` at every width, so a `max-md:py-*` class here does not override it; use `[[data-sheet-viewport]_&]:py-*` instead. A full sheet with `titleInSearch` outside a
+   * `data-sheet-viewport` host it is `[[data-sheet-viewport]_&]:py-0` at every width, so a `max-md:py-*` class here does not override it; use `[[data-sheet-viewport]_&]:py-*` instead. A full sheet with `titleInSearch` outside a
    * search layout gets `pt-search-clear` instead of compact padding.
    */
   headerClassName?: string;
@@ -638,8 +638,8 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
               onKeyDown={onGrabberKeyDown}
               onClick={onGrabberClick}
               style={overlayHeader ? overlayAccentStyle : accentStyle}
-              // Ends where the rounded corner does below md; the pseudo-element keeps a 24px target without adding height.
-              className={cn("relative hidden h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center text-[var(--color-text-muted)] before:h-1 before:w-9 before:rounded-full before:bg-current before:opacity-40 before:content-[''] after:absolute after:inset-x-0 after:top-0 after:h-6 after:content-[''] max-md:h-[var(--radius-panel)] max-md:flex [[data-sheet-viewport]_&]:h-6 [[data-sheet-viewport]_&]:flex", overlayHeader && "max-md:bg-[var(--panel-header-bg)] max-md:text-[var(--panel-header-fg)] [[data-sheet-viewport]_&]:bg-[var(--panel-header-bg)] [[data-sheet-viewport]_&]:text-[var(--panel-header-fg)]")}
+              // Ends where the rounded corner does; the pseudo-element keeps a 24px target without adding height.
+              className={cn("relative hidden h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center text-[var(--color-text-muted)] before:h-1 before:w-9 before:rounded-full before:bg-current before:opacity-40 before:content-[''] after:absolute after:inset-x-0 after:top-0 after:h-6 after:content-[''] max-md:h-[var(--radius-panel)] max-md:flex [[data-sheet-viewport]_&]:h-[var(--radius-panel)] [[data-sheet-viewport]_&]:flex", overlayHeader && "max-md:bg-[var(--panel-header-bg)] max-md:text-[var(--panel-header-fg)] [[data-sheet-viewport]_&]:bg-[var(--panel-header-bg)] [[data-sheet-viewport]_&]:text-[var(--panel-header-fg)]")}
             />
           )}
           <header
@@ -653,9 +653,9 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
               "flex shrink-0 items-center gap-2 px-panel-x pb-2 pt-4",
               // A cover-backed header sits on the image, so no rule is drawn under it at any width.
               !hasCover && "border-b border-[var(--color-border)]",
-              compactSheetHeader && "max-md:items-start max-md:py-0 [[data-sheet-viewport]_&]:items-center [[data-sheet-viewport]_&]:py-1",
+              compactSheetHeader && "max-md:items-start max-md:py-0 [[data-sheet-viewport]_&]:items-start [[data-sheet-viewport]_&]:py-0",
               // Keeps the controls above the part of the grabber's target that overlaps the header.
-              isSheet && "max-md:[&>:not(h2)]:relative",
+              isSheet && "max-md:[&>:not(h2)]:relative [[data-sheet-viewport]_&]:[&>:not(h2)]:relative",
               // Overlaps the grabber by a pixel: two same-colored boxes meeting at a fractional offset can leave a light seam.
               isSheet && "max-md:-mt-px [[data-sheet-viewport]_&]:-mt-px",
               // Stops the browser from taking the vertical gesture for a scroll, which would cancel the drag.
@@ -677,7 +677,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
                 className={cn(
                   "flex shrink-0 items-center",
                   // The circle is centred in its 44px target, so the target aligns it to the top.
-                  compactSheetHeader && "max-md:[&>button]:items-start [[data-sheet-viewport]_&]:[&>button]:items-center",
+                  compactSheetHeader && "max-md:[&>button]:items-start [[data-sheet-viewport]_&]:[&>button]:items-start",
                 )}
                 data-action-circle-group=""
                 style={actionGroupStyle}
