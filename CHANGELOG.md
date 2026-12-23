@@ -3,6 +3,17 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.44.0](https://github.com/BehindTheMusicTree/ui/compare/v0.43.0...v0.44.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **detail-panel:** drop the expand control on sheet panels ([#169](https://github.com/BehindTheMusicTree/ui/issues/169))
+
+### Features
+
+* **detail-panel:** drop the expand control on sheet panels ([#169](https://github.com/BehindTheMusicTree/ui/issues/169)) ([b69347b](https://github.com/BehindTheMusicTree/ui/commit/b69347b0487795d8e6d5b6407425b5230e02257c))
+
 ## [0.43.0](https://github.com/BehindTheMusicTree/ui/compare/v0.42.1...v0.43.0) (2026-12-23)
 
 
