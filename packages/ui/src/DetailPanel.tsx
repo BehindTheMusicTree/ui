@@ -37,6 +37,8 @@ const SHEET_SETTLE_FALLBACK_MS = 300;
 const SHEET_DRAG_IGNORE_SELECTOR = "a[href],button,input,select,textarea,label,summary,[contenteditable]:not([contenteditable='false']),[role='button'],[role='link'],[role='checkbox'],[role='switch'],[role='tab'],[role='menuitem'],[role='slider']";
 // Visible space between header circles, and between Close and the panel's edge. At least 12px, or the 44px targets overlap.
 const HEADER_ACTION_GAP = "15px";
+// The neutral active color is near white, which hides the light glyphs of a tinted header.
+const ACCENT_ICON_BUTTON_CLASS = "hover:bg-[var(--action-button-surface-active)] focus-visible:bg-[var(--action-button-surface-active)]";
 // Owns the panel's horizontal margin and the vertical rhythm between sections; see the DetailPanel doc.
 const BODY_FLOW = "flex flex-col gap-panel-gap px-panel-x pt-2 pb-4 [&>*]:shrink-0";
 const SCROLL_AREA = "[scrollbar-color:var(--color-text-muted)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-0 [&::-webkit-scrollbar-thumb]:bg-[var(--color-text-muted)]";
@@ -472,6 +474,10 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   const accentStyle: CSSProperties | undefined = headerAccent
     ? { backgroundColor: headerAccent.background, color: headerAccent.color }
     : undefined;
+  const accentActiveStyle = headerAccent
+    ? ({ "--action-button-surface-active": `color-mix(in srgb, ${headerAccent.background} 66%, white)` } as CSSProperties)
+    : undefined;
+  const accentIconButtonStyle: CSSProperties | undefined = headerAccent && { ...accentActiveStyle, color: "inherit" };
   const hasAside = expanded && aside != null;
   // A boolean or empty cover (`cond && <img />`) renders nothing, so it is no cover.
   const hasCover = cover != null && typeof cover !== "boolean" && cover !== "";
@@ -495,8 +501,9 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
       className={cn(
         isSheet && "[[data-sheet-viewport]_&]:translate-x-1",
         titleInSearch && "md:[&:not([data-sheet-viewport]_*)]:hidden",
+        headerAccent && ACCENT_ICON_BUTTON_CLASS,
       )}
-      style={accentStyle && { color: "inherit" }}
+      style={accentIconButtonStyle}
     >
       <X aria-hidden="true" className="h-4 w-4" />
     </IconButton>
@@ -509,7 +516,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   const expandButton = expandProps && (groupsActions ? (
     <ActionCircleButton {...expandProps} icon={<ExpandIcon aria-hidden="true" className="h-5 w-5" />} />
   ) : (
-    <IconButton {...expandProps} style={accentStyle && { color: "inherit" }}>
+    <IconButton {...expandProps} className={cn(headerAccent && ACCENT_ICON_BUTTON_CLASS)} style={accentIconButtonStyle}>
       <ExpandIcon aria-hidden="true" className="h-4 w-4" />
     </IconButton>
   ));
@@ -524,6 +531,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     ? ({
         ...(headerAccent && {
           "--action-button-surface": `color-mix(in srgb, ${headerAccent.background} 88%, white)`,
+          ...accentActiveStyle,
           "--action-button-fg": headerAccent.color,
         }),
         "--action-button-disk": "2rem",

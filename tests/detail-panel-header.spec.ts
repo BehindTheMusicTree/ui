@@ -63,6 +63,34 @@ test.describe("compact sheet header", () => {
   }
 });
 
+test.describe("active header buttons", () => {
+  // White at 34% over the demo accent #6b7280 (12% at rest), and the neutral border token.
+  const accentActive = "color(srgb 0.616941 0.635059 0.671294)";
+  const neutralActive = "rgb(229, 231, 235)";
+
+  for (const [query, expected] of [["&accent", accentActive], ["", neutralActive]]) {
+    test(`grouped circles use the ${query ? "lighter accent" : "neutral color"}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`/?panelCover${query}`);
+      for (const name of ["Share", "Extend panel", "Close"]) {
+        const button = page.locator("[data-detail-panel] header").getByRole("button", { name });
+        await button.hover();
+        await expect(button.locator("> span")).toHaveCSS("background-color", expected);
+      }
+    });
+  }
+
+  test("icon buttons use the lighter accent", async ({ page }) => {
+    await page.setViewportSize({ width: 932, height: 430 });
+    await page.goto("/?panelCover&sheetViewport&accent");
+    for (const name of ["Extend panel", "Close"]) {
+      const button = page.locator("[data-detail-panel] header").getByRole("button", { name });
+      await button.hover();
+      await expect(button).toHaveCSS("background-color", accentActive);
+    }
+  });
+});
+
 async function centerY(locator: Locator) {
   const box = (await locator.boundingBox())!;
   return box.y + box.height / 2;

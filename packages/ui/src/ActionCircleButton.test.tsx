@@ -32,7 +32,7 @@ describe("ActionCircleButton", () => {
       "h-10",
       "w-10",
       "bg-[var(--action-button-surface,var(--color-surface-muted))]",
-      "group-enabled:group-hover:bg-[var(--color-border)]",
+      "group-enabled:group-hover:bg-[var(--action-button-surface-active,var(--color-border))]",
       "group-focus-visible:ring-2",
       "max-md:h-[var(--action-button-disk,1.5rem)]",
       "max-md:w-[var(--action-button-disk,1.5rem)]",

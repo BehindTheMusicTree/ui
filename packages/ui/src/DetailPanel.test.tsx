@@ -888,6 +888,7 @@ describe("DetailPanel", () => {
       expect(group).toHaveAttribute("data-action-circle-group");
       expect(screen.getByRole("button", { name: "Share Rock" }).parentElement).toBe(group);
       expect(group.style.getPropertyValue("--action-button-surface")).toBe("color-mix(in srgb, rgb(1, 2, 3) 88%, white)");
+      expect(group.style.getPropertyValue("--action-button-surface-active")).toBe("color-mix(in srgb, rgb(1, 2, 3) 66%, white)");
       expect(group.style.getPropertyValue("--action-button-fg")).toBe("rgb(4, 5, 6)");
       expect(group.style.getPropertyValue("--action-button-disk")).toBe("2rem");
       expect(group.style.gap).toBe("calc(15px - var(--layout-touch-target) + var(--action-button-disk))");
@@ -900,6 +901,7 @@ describe("DetailPanel", () => {
       const group = close().parentElement!;
       expect(group).toHaveAttribute("data-action-circle-group");
       expect(group.style.getPropertyValue("--action-button-surface")).toBe("");
+      expect(group.style.getPropertyValue("--action-button-surface-active")).toBe("");
       expect(group.style.getPropertyValue("--action-button-fg")).toBe("");
     });
 
@@ -968,7 +970,12 @@ describe("DetailPanel", () => {
       setup({ onExpandedChange: vi.fn(), headerAccent: { background: "rgb(1, 2, 3)", color: "rgb(4, 5, 6)" } });
       expect(extend().parentElement).not.toHaveAttribute("data-action-circle-group");
       expect(extend()).not.toHaveClass("group");
-      expect(extend().style.color).toBe("inherit");
+      for (const button of [extend(), close()]) {
+        expect(button.style.color).toBe("inherit");
+        expect(button.style.getPropertyValue("--action-button-surface-active")).toBe("color-mix(in srgb, rgb(1, 2, 3) 66%, white)");
+        expect(button).toHaveClass("hover:bg-[var(--action-button-surface-active)]", "focus-visible:bg-[var(--action-button-surface-active)]");
+        expect(button).not.toHaveClass("hover:bg-[var(--color-surface-muted)]");
+      }
     });
 
     it("leaves the host its edge tab from md, open or collapsed", () => {

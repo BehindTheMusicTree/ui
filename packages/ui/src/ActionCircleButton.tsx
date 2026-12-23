@@ -6,7 +6,7 @@ import { cn } from "./class-name";
 // Inside a header action group (`data-action-circle-group`, set by DetailPanel) the cell is the touch target and the
 // disk is the group's visible size, at every width and pointer, so Close and the other circles share one grid.
 export const ACTION_DISK_CLASS =
-  "flex h-10 w-10 items-center justify-center rounded-full bg-[var(--action-button-surface,var(--color-surface-muted))] transition-colors group-enabled:group-hover:bg-[var(--color-border)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--color-focus-ring)]";
+  "flex h-10 w-10 items-center justify-center rounded-full bg-[var(--action-button-surface,var(--color-surface-muted))] transition-colors group-enabled:group-hover:bg-[var(--action-button-surface-active,var(--color-border))] group-focus-visible:ring-2 group-focus-visible:ring-[var(--color-focus-ring)]";
 export const ACTION_DISK_COMPACT_CLASS =
   "max-md:h-[var(--action-button-disk,1.5rem)] max-md:w-[var(--action-button-disk,1.5rem)] [[data-action-circle-group]_&]:h-[var(--action-button-disk)] [[data-action-circle-group]_&]:w-[var(--action-button-disk)]";
 export const ACTION_GLYPH_COMPACT_CLASS =
