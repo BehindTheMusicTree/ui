@@ -53,6 +53,16 @@ describe("BranchingBreadcrumb", () => {
     expect(props.onSelectCurrent).toHaveBeenCalledOnce();
   });
 
+  it("draws the caller's home icon instead of the house", () => {
+    const home = { label: "Home", onSelect: vi.fn(), icon: <svg data-testid="home-icon" aria-hidden="true" /> };
+    render(<BranchingBreadcrumb home={home} routes={routes} activeOccurrenceId="two" onSelect={vi.fn()} />);
+
+    expect(button("Home").querySelectorAll("svg")).toHaveLength(1);
+    expect(button("Home")).toContainElement(screen.getByTestId("home-icon"));
+    fireEvent.click(button("Home"));
+    expect(home.onSelect).toHaveBeenCalledOnce();
+  });
+
   it("reveals the alternative at the compact fork without losing disclosure focus", () => {
     const { props, rerender } = setup(375);
     const disclosure = button("Alternative paths");

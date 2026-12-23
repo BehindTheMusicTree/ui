@@ -30,8 +30,10 @@ import {
   useObscuredInset,
 } from "@behindthemusictree/ui";
 import { FaStar } from "react-icons/fa";
+import { FaEarthEurope } from "react-icons/fa6";
 import { BreadcrumbDemoCanvas } from "./BreadcrumbDemoCanvas";
 import { BretonBreadcrumbDemo } from "./BretonBreadcrumbDemo";
+import { GrowTreeMarkDemoIcon } from "./GrowTreeMarkDemoIcon";
 
 function DetailPanelDemo() {
   const ref = useRef<HTMLDivElement>(null);
@@ -137,7 +139,7 @@ function BreadcrumbDemo() {
       {depth > 0 && (
         <Breadcrumb
           className="absolute left-1/2 top-3 max-w-[calc(100%-24px)] -translate-x-1/2"
-          home={{ label: "All genres", onSelect: () => setDepth(0) }}
+          home={{ label: "All genres", onSelect: () => setDepth(0), icon: <GrowTreeMarkDemoIcon /> }}
           items={items}
           onSelect={(id) => setDepth(path.indexOf(id) + 1)}
           onSelectCurrent={() => setDepth(path.length)}
@@ -166,7 +168,7 @@ function BranchingBreadcrumbDemo() {
     <section aria-label="Branching breadcrumb demo" className="space-y-2">
       <BreadcrumbDemoCanvas>
         <BranchingBreadcrumb
-          home={{ label: "All genres", onSelect: () => setSelected("home") }}
+          home={{ label: "All genres", onSelect: () => setSelected("home"), icon: <FaEarthEurope aria-hidden="true" size={14} /> }}
           routes={ancestryRoutes}
           activeOccurrenceId="two"
           onSelect={setSelected}

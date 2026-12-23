@@ -31,6 +31,17 @@ describe("Breadcrumb", () => {
     expect(onHome).toHaveBeenCalledTimes(1);
   });
 
+  it("draws the caller's home icon instead of the house, keeping the crumb's name and action", () => {
+    const onHome = vi.fn();
+    const { crumbs } = setup({ home: { label: "All genres", onSelect: onHome, icon: <svg data-testid="home-icon" aria-hidden="true" /> } });
+
+    const home = crumbs().getByRole("button", { name: "All genres" });
+    expect(home.querySelectorAll("svg")).toHaveLength(1);
+    expect(within(home).getByTestId("home-icon")).toBeInTheDocument();
+    fireEvent.click(home);
+    expect(onHome).toHaveBeenCalledTimes(1);
+  });
+
   it("makes the current item a button when it has a handler", () => {
     const onSelectCurrent = vi.fn();
     const { crumbs } = setup({ onSelectCurrent });
