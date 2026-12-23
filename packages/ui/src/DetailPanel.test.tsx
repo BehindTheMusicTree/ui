@@ -1033,6 +1033,13 @@ describe("DetailPanel", () => {
       }
     });
 
+    it("limits the accent active color of a header over a cover to where the header is tinted", () => {
+      sheetViewport = false;
+      setup({ onExpandedChange: vi.fn(), titleInSearch: true, cover: <img src="/cover.jpg" alt="" />, headerAccent: { background: "rgb(1, 2, 3)", color: "rgb(4, 5, 6)" } });
+      expect(extend()).toHaveClass("max-md:hover:bg-[var(--action-button-surface-active)]", "[[data-sheet-viewport]_&]:hover:bg-[var(--action-button-surface-active)]", "hover:bg-[var(--color-surface-muted)]");
+      expect(extend()).not.toHaveClass("hover:bg-[var(--action-button-surface-active)]");
+    });
+
     it("leaves the host its edge tab from md, open or collapsed", () => {
       sheetViewport = false;
       setup({ onExpandedChange: vi.fn(), edgeTab: hostTab });

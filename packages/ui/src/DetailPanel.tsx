@@ -39,6 +39,8 @@ const SHEET_DRAG_IGNORE_SELECTOR = "a[href],button,input,select,textarea,label,s
 const HEADER_ACTION_GAP = "15px";
 // The neutral active color is near white, which hides the light glyphs of a tinted header.
 const ACCENT_ICON_BUTTON_CLASS = "hover:bg-[var(--action-button-surface-active)] focus-visible:bg-[var(--action-button-surface-active)]";
+// A cover-overlaid header is untinted from `md` outside a sheet-viewport host, so it keeps the neutral color there.
+const OVERLAY_ACCENT_ICON_BUTTON_CLASS = "max-md:hover:bg-[var(--action-button-surface-active)] max-md:focus-visible:bg-[var(--action-button-surface-active)] [[data-sheet-viewport]_&]:hover:bg-[var(--action-button-surface-active)] [[data-sheet-viewport]_&]:focus-visible:bg-[var(--action-button-surface-active)]";
 // Owns the panel's horizontal margin and the vertical rhythm between sections; see the DetailPanel doc.
 const BODY_FLOW = "flex flex-col gap-panel-gap px-panel-x pt-2 pb-4 [&>*]:shrink-0";
 const SCROLL_AREA = "[scrollbar-color:var(--color-text-muted)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-0 [&::-webkit-scrollbar-thumb]:bg-[var(--color-text-muted)]";
@@ -503,6 +505,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     ? ({ "--panel-header-bg": headerAccent.background, "--panel-header-fg": headerAccent.color } as CSSProperties)
     : undefined;
 
+  const accentIconButtonClass = headerAccent && (overlayHeader ? OVERLAY_ACCENT_ICON_BUTTON_CLASS : ACCENT_ICON_BUTTON_CLASS);
   const closeButton = groupsActions ? (
     <ActionCircleButton
       aria-label="Close"
@@ -516,7 +519,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
       onClick={onClose}
       className={cn(
         titleInSearch && "md:[&:not([data-sheet-viewport]_*)]:hidden",
-        headerAccent && ACCENT_ICON_BUTTON_CLASS,
+        accentIconButtonClass,
       )}
       style={accentIconButtonStyle}
     >
@@ -529,7 +532,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     onClick: () => onExpandedChange(!expanded),
   };
   const expandButton = expandProps && (
-    <IconButton {...expandProps} className={cn(headerAccent && ACCENT_ICON_BUTTON_CLASS)} style={accentIconButtonStyle}>
+    <IconButton {...expandProps} className={cn(accentIconButtonClass)} style={accentIconButtonStyle}>
       <ExpandIcon aria-hidden="true" className="h-4 w-4" />
     </IconButton>
   );

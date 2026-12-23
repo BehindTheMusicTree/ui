@@ -80,13 +80,19 @@ test.describe("active header buttons", () => {
     });
   }
 
-  test("icon buttons use the lighter accent", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/?panelCover&accent");
-    const button = page.locator("[data-detail-panel] header").getByRole("button", { name: "Extend panel" });
-    await button.hover();
-    await expect(button).toHaveCSS("background-color", accentActive);
-  });
+  // The header over a cover is untinted on desktop, so its button keeps the muted surface there.
+  for (const [name, query, expected] of [
+    ["the lighter accent in a tinted header", "&noCover", accentActive],
+    ["the neutral color over a cover", "", "rgb(243, 244, 246)"],
+  ]) {
+    test(`icon buttons use ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(`/?panelCover&accent${query}`);
+      const button = page.locator("[data-detail-panel] header").getByRole("button", { name: "Extend panel" });
+      await button.hover();
+      await expect(button).toHaveCSS("background-color", expected);
+    });
+  }
 });
 
 test.describe("sheet actions", () => {
