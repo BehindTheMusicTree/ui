@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ActionCircleButton, DetailPanel, useObscuredInset, useOpenPanelInset } from "@behindthemusictree/ui";
+import { ActionBand, ActionButton, ActionCircleButton, DetailPanel, useObscuredInset, useOpenPanelInset } from "@behindthemusictree/ui";
 
 export function PanelCoverDemo() {
   const params = new URLSearchParams(window.location.search);
@@ -35,6 +35,11 @@ export function PanelCoverDemo() {
               src={'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000"><rect width="800" height="1000" fill="#598278"/></svg>')} />
           )}
         >
+          {params.has("panelActionBand") && (
+            <ActionBand>
+              <ActionButton compact icon={<span aria-hidden="true">▶</span>} label="Play" />
+            </ActionBand>
+          )}
           <p>Photo credit</p>
           {Array.from({ length: 25 }, (_, i) => <p key={i}>Panel content {i}</p>)}
           <button>Last action</button>

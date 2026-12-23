@@ -22,7 +22,7 @@ import { IconButton } from "./IconButton";
 import { ActionCircleButton } from "./ActionCircleButton";
 import { PanelEdgeTab, PanelEdgeTabProps } from "./PanelEdgeTab";
 import { useSheetLayout } from "./useSheetLayout";
-import { isSheetViewport, useSheetViewport } from "./useSheetViewport";
+import { isSheetViewport } from "./useSheetViewport";
 import { visibleSheetHeight } from "./sheet-geometry";
 
 // A measured drag follows the finger from this distance; shorter movements stay taps.
@@ -88,6 +88,15 @@ function sheetHeightAt(startHeight: number, startY: number, clientY: number, hei
 }
 
 const DetailPanelSearchContext = createContext(false);
+const DetailPanelSheetLayoutContext = createContext(false);
+
+/**
+ * Whether the enclosing DetailPanel is laid out as a bottom sheet: below `md` or inside a `data-sheet-viewport` host.
+ * `false` outside a panel, in a `sheet={false}` panel and during server rendering.
+ */
+export function useDetailPanelSheetLayout(): boolean {
+  return useContext(DetailPanelSheetLayoutContext);
+}
 
 /**
  * Opt-in host layout for a panel whose search field floats above it. Mark the search row with `data-panel-search`:
@@ -116,8 +125,8 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   /** Slides the panel out of view and makes it inert. */
   collapsed?: boolean;
   /**
-   * Extra header controls, rendered between the title and the close button. Below `md`, a `sheet` panel groups them and
-   * Close as circles colored from `headerAccent`, so pass `ActionCircleButton`s there. The group keeps a 44px target per
+   * Extra header controls, rendered between the title and the close button. Below `md` or inside a
+   * `data-sheet-viewport` host, a `sheet` panel groups them and Close as circles colored from `headerAccent`, so pass `ActionCircleButton`s there. The group keeps a 44px target per
    * control and aligns the visible 32px circles, not their targets. Do not add an expand button: see `onExpandedChange`.
    */
   headerActions?: ReactNode;
@@ -212,14 +221,12 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   const panelId = id ?? `detail-panel-${generatedId}`;
   const titleId = `${panelId}-title`;
   const panelRef = useRef<HTMLElement>(null);
-  // Unlike `sheetViewport` below, this follows a `data-sheet-viewport` host.
   const inSheetLayout = useSheetLayout(panelRef);
   const sheetLayout = sheet && inSheetLayout;
   // A sheet has one full-height state, reached by its handle; `expanded` only exists outside the sheet layout.
   const expanded = expandedProp && !sheetLayout;
   const isSheet = sheet && !expanded;
-  const sheetViewport = useSheetViewport();
-  const groupsActions = sheet && sheetViewport;
+  const groupsActions = sheetLayout;
   const headerExpands = onExpandedChange != null && !sheetLayout && !edgeTab;
   const isLeft = side === "left";
 
@@ -501,10 +508,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     <IconButton
       aria-label="Close"
       onClick={onClose}
-      className={cn(
-        isSheet && "[[data-sheet-viewport]_&]:translate-x-1",
-        titleInSearch && "md:[&:not([data-sheet-viewport]_*)]:hidden",
-      )}
+      className={cn(titleInSearch && "md:[&:not([data-sheet-viewport]_*)]:hidden")}
       style={accentStyle && { color: "inherit" }}
     >
       <X aria-hidden="true" className="h-4 w-4" />
@@ -558,7 +562,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   // The probe is a sibling of the panel, not a child: a percentage height resolves against the containing block, and the
   // panel's own height is the peek rest, so a probe inside the panel would measure a fraction of the current height.
   return (
-    <>
+    <DetailPanelSheetLayoutContext.Provider value={sheetLayout}>
       {isSheet && (
         <div ref={peekProbeRef} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[var(--layout-sheet-peek)] max-md:block [[data-sheet-viewport]_&]:block" />
       )}
@@ -704,6 +708,6 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
           </div>
         )}
       </div>
-    </>
+    </DetailPanelSheetLayoutContext.Provider>
   );
 });
