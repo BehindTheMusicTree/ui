@@ -22,7 +22,7 @@ import { IconButton } from "./IconButton";
 import { ActionCircleButton } from "./ActionCircleButton";
 import { PanelEdgeTab, PanelEdgeTabProps } from "./PanelEdgeTab";
 import { useSheetLayout } from "./useSheetLayout";
-import { isSheetViewport, useSheetViewport } from "./useSheetViewport";
+import { isSheetViewport } from "./useSheetViewport";
 import { visibleSheetHeight } from "./sheet-geometry";
 
 // A measured drag follows the finger from this distance; shorter movements stay taps.
@@ -90,6 +90,15 @@ function sheetHeightAt(startHeight: number, startY: number, clientY: number, hei
 }
 
 const DetailPanelSearchContext = createContext(false);
+const DetailPanelSheetLayoutContext = createContext(false);
+
+/**
+ * Whether the enclosing DetailPanel is laid out as a bottom sheet: below `md` or inside a `data-sheet-viewport` host.
+ * `false` outside a panel, in a `sheet={false}` panel and during server rendering.
+ */
+export function useDetailPanelSheetLayout(): boolean {
+  return useContext(DetailPanelSheetLayoutContext);
+}
 
 /**
  * Opt-in host layout for a panel whose search field floats above it. Mark the search row with `data-panel-search`:
@@ -118,8 +127,8 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
   /** Slides the panel out of view and makes it inert. */
   collapsed?: boolean;
   /**
-   * Extra header controls, rendered between the title and the close button. Below `md`, a `sheet` panel groups them and
-   * Close as circles colored from `headerAccent`, so pass `ActionCircleButton`s there. The group keeps a 44px target per
+   * Extra header controls, rendered between the title and the close button. Below `md` or inside a
+   * `data-sheet-viewport` host, a `sheet` panel groups them and Close as circles colored from `headerAccent`, so pass `ActionCircleButton`s there. The group keeps a 44px target per
    * control and aligns the visible 32px circles, not their targets. Do not add an expand button: see `onExpandedChange`.
    */
   headerActions?: ReactNode;
@@ -140,26 +149,28 @@ export interface DetailPanelProps extends Omit<HTMLAttributes<HTMLElement>, "tit
    * cover, so the title is not drawn over the image.
    */
   cover?: ReactNode;
-  /** Grows the panel across the canvas up to the opposite column; `aside` becomes a second column. */
+  /**
+   * Grows the panel across the canvas up to the opposite column; `aside` becomes a second column. Ignored by a `sheet`
+   * panel below `md` or inside a `data-sheet-viewport` host, which asks the host to reset it.
+   */
   expanded?: boolean;
   /**
-   * Makes the panel expandable. The header then shows an "Extend panel" / "Shrink panel" control before Close, wherever
-   * no edge tab can carry it: on a `sheet` panel below `md` or inside a `data-sheet-viewport` host, and at any width
-   * without an `edgeTab`. Called by that control, by the "Shrink panel" edge tab and by Escape.
+   * Makes the panel expandable outside the sheet layout. Without an `edgeTab`, the header shows an "Extend panel" /
+   * "Shrink panel" control before Close. Called by that control, by the "Shrink panel" edge tab, by Escape, and with
+   * `false` when a `sheet` panel enters the sheet layout while `expanded`.
    */
   onExpandedChange?: (expanded: boolean) => void;
   /** Second column shown only while `expanded`; hosts render it inside `children` otherwise. */
   aside?: ReactNode;
   /**
    * Tab attached to the panel's inner edge; it moves with the panel when collapsed. With `onExpandedChange`, offer
-   * "Extend panel" here for widths from `md`: the panel replaces the tab with "Shrink panel" while expanded, and drops
-   * it from an open panel whose header carries the control.
+   * "Extend panel" here: the panel replaces the tab with "Shrink panel" while expanded.
    */
   edgeTab?: Omit<PanelEdgeTabProps, "side" | "className">;
   /**
    * Below `md`, or inside a `data-sheet-viewport` host, the panel becomes a bottom sheet with a drag handle. It rests
-   * at title-only, peek or full height; a drag settles at the nearest rest and never closes the panel. An `expanded`
-   * panel is never a sheet, at any width or inside a host.
+   * at title-only, peek or full height; a drag settles at the nearest rest and never closes the panel. The handle is
+   * the only way to resize a sheet: it ignores `expanded`.
    */
   sheet?: boolean;
   /** Escape leaves expanded mode first, then closes. */
@@ -193,7 +204,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     headerAccent,
     titleInSearch = false,
     cover,
-    expanded = false,
+    expanded: expandedProp = false,
     onExpandedChange,
     aside,
     edgeTab,
@@ -212,14 +223,19 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   const panelId = id ?? `detail-panel-${generatedId}`;
   const titleId = `${panelId}-title`;
   const panelRef = useRef<HTMLElement>(null);
-  const isSheet = sheet && !expanded;
-  const sheetViewport = useSheetViewport();
-  // Keyed on `sheet`, not `isSheet`: expanding the panel below md keeps the same controls.
-  const groupsActions = sheet && sheetViewport;
-  // Unlike `sheetViewport`, this follows a `data-sheet-viewport` host, where the edge tab is hidden too.
   const inSheetLayout = useSheetLayout(panelRef);
-  const headerExpands = onExpandedChange != null && ((sheet && inSheetLayout) || !edgeTab);
+  const sheetLayout = sheet && inSheetLayout;
+  // A sheet has one full-height state, reached by its handle; `expanded` only exists outside the sheet layout.
+  const expanded = expandedProp && !sheetLayout;
+  const isSheet = sheet && !expanded;
+  const groupsActions = sheetLayout;
+  const headerExpands = onExpandedChange != null && !sheetLayout && !edgeTab;
   const isLeft = side === "left";
+
+  // Hosts lay out their content from their own `expanded`, so they have to hear that the sheet ended it.
+  useEffect(() => {
+    if (sheetLayout && expandedProp) onExpandedChange?.(false);
+  }, [sheetLayout, expandedProp, onExpandedChange]);
 
   // `inert` is a boolean attribute in React 19 but an unknown string one in 18 (the peer range covers both).
   useEffect(() => {
@@ -499,7 +515,6 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
       aria-label="Close"
       onClick={onClose}
       className={cn(
-        isSheet && "[[data-sheet-viewport]_&]:translate-x-1",
         titleInSearch && "md:[&:not([data-sheet-viewport]_*)]:hidden",
         headerAccent && ACCENT_ICON_BUTTON_CLASS,
       )}
@@ -513,16 +528,14 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
     "aria-label": expanded ? "Shrink panel" : "Extend panel",
     onClick: () => onExpandedChange(!expanded),
   };
-  const expandButton = expandProps && (groupsActions ? (
-    <ActionCircleButton {...expandProps} icon={<ExpandIcon aria-hidden="true" className="h-5 w-5" />} />
-  ) : (
+  const expandButton = expandProps && (
     <IconButton {...expandProps} className={cn(headerAccent && ACCENT_ICON_BUTTON_CLASS)} style={accentIconButtonStyle}>
       <ExpandIcon aria-hidden="true" className="h-4 w-4" />
     </IconButton>
-  ));
+  );
   // An open panel never offers the same action twice; an expanded one only offers to shrink.
   const tab =
-    headerExpands && !collapsed
+    (headerExpands || (sheetLayout && onExpandedChange)) && !collapsed
       ? undefined
       : expanded && !collapsed && onExpandedChange
         ? { edge: { label: "Shrink panel", onClick: () => onExpandedChange(false) }, center: null }
@@ -559,7 +572,7 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
   // The probe is a sibling of the panel, not a child: a percentage height resolves against the containing block, and the
   // panel's own height is the peek rest, so a probe inside the panel would measure a fraction of the current height.
   return (
-    <>
+    <DetailPanelSheetLayoutContext.Provider value={sheetLayout}>
       {isSheet && (
         <div ref={peekProbeRef} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[var(--layout-sheet-peek)] max-md:block [[data-sheet-viewport]_&]:block" />
       )}
@@ -667,7 +680,6 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
                 style={actionGroupStyle}
               >
                 {headerActions}
-                {expandButton}
                 {closeButton}
               </div>
             ) : (
@@ -706,6 +718,6 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
           </div>
         )}
       </div>
-    </>
+    </DetailPanelSheetLayoutContext.Provider>
   );
 });

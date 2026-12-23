@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActionCircleButton } from "./ActionCircleButton";
-import { DetailPanel, DetailPanelSearchLayout, nearestSheetPosition } from "./DetailPanel";
+import { DetailPanel, DetailPanelSearchLayout, nearestSheetPosition, useDetailPanelSheetLayout } from "./DetailPanel";
 import { PanelBleed } from "./PanelBleed";
 import { PanelStack } from "./PanelStack";
 
@@ -876,7 +876,10 @@ describe("DetailPanel", () => {
       sheetViewport = true;
       vi.stubGlobal("matchMedia", () => ({ matches: sheetViewport, addEventListener() {}, removeEventListener() {} }));
     });
-    afterEach(() => vi.unstubAllGlobals());
+    afterEach(() => {
+      document.body.removeAttribute("data-sheet-viewport");
+      vi.unstubAllGlobals();
+    });
 
     const accent = { background: "rgb(1, 2, 3)", color: "rgb(4, 5, 6)" };
     const share = <ActionCircleButton aria-label="Share Rock" icon={<svg />} />;
@@ -905,12 +908,6 @@ describe("DetailPanel", () => {
       expect(group.style.getPropertyValue("--action-button-fg")).toBe("");
     });
 
-    it("keeps the group on an expanded panel, without the compact alignment", () => {
-      setup({ expanded: true });
-      expect(close().parentElement).toHaveAttribute("data-action-circle-group");
-      expect(close().parentElement).not.toHaveClass("max-md:[&>button]:items-start");
-    });
-
     it("hides a grouped Close from md in the title row when titleInSearch is set", () => {
       setup({ titleInSearch: true });
       expect(close()).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:hidden");
@@ -923,6 +920,66 @@ describe("DetailPanel", () => {
       sheetViewport = false;
       setup();
       expect(close().parentElement).not.toHaveAttribute("data-action-circle-group");
+    });
+
+    it("groups in a sheet-viewport host at any width, and ungroups when the host drops the attribute", async () => {
+      sheetViewport = false;
+      document.body.setAttribute("data-sheet-viewport", "");
+      setup({ headerActions: share });
+      const group = close().parentElement!;
+      expect(group).toHaveAttribute("data-action-circle-group");
+      expect(screen.getByRole("button", { name: "Share Rock" }).parentElement).toBe(group);
+
+      await act(async () => document.body.removeAttribute("data-sheet-viewport"));
+      expect(close().parentElement).not.toHaveAttribute("data-action-circle-group");
+    });
+  });
+
+  describe("useDetailPanelSheetLayout", () => {
+    let sheetViewport = true;
+    beforeEach(() => {
+      sheetViewport = true;
+      vi.stubGlobal("matchMedia", () => ({ matches: sheetViewport, addEventListener() {}, removeEventListener() {} }));
+    });
+    afterEach(() => {
+      document.body.removeAttribute("data-sheet-viewport");
+      vi.unstubAllGlobals();
+    });
+
+    function Probe({ name }: { name: string }) {
+      return <output data-testid={name}>{String(useDetailPanelSheetLayout())}</output>;
+    }
+    const probes = (props: Partial<React.ComponentProps<typeof DetailPanel>> = {}) => {
+      render(
+        <DetailPanel title="Rock" onClose={() => {}} headerActions={<Probe name="header" />} {...props}>
+          <Probe name="body" />
+        </DetailPanel>,
+      );
+      return [screen.getByTestId("header").textContent, screen.getByTestId("body").textContent];
+    };
+
+    it("is true below md", () => {
+      expect(probes()).toEqual(["true", "true"]);
+    });
+
+    it("is true in a sheet-viewport host from md", () => {
+      sheetViewport = false;
+      document.body.setAttribute("data-sheet-viewport", "");
+      expect(probes()).toEqual(["true", "true"]);
+    });
+
+    it("is false on desktop", () => {
+      sheetViewport = false;
+      expect(probes()).toEqual(["false", "false"]);
+    });
+
+    it("is false when sheet is off", () => {
+      expect(probes({ sheet: false })).toEqual(["false", "false"]);
+    });
+
+    it("is false outside a panel", () => {
+      render(<Probe name="outside" />);
+      expect(screen.getByTestId("outside")).toHaveTextContent("false");
     });
   });
 
@@ -944,25 +1001,23 @@ describe("DetailPanel", () => {
     const shrink = () => screen.getByRole("button", { name: "Shrink panel" });
     const absent = (name: string) => expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
 
-    it("is a circle of the group below md, between the header actions and Close", () => {
-      const onExpandedChange = vi.fn();
-      setup({ headerActions: share, onExpandedChange, edgeTab: hostTab });
+    it("is not offered below md, where the drag handle resizes the sheet", () => {
+      setup({ headerActions: share, onExpandedChange: vi.fn(), edgeTab: hostTab });
       const group = close().parentElement!;
-      expect(Array.from(group.children, (child) => child.getAttribute("aria-label"))).toEqual(["Share Rock", "Extend panel", "Close"]);
-      expect(extend()).toHaveClass("group");
+      expect(Array.from(group.children, (child) => child.getAttribute("aria-label"))).toEqual(["Share Rock", "Close"]);
+      absent("Extend panel");
       absent("Hide panel");
-      fireEvent.click(extend());
-      expect(onExpandedChange).toHaveBeenCalledWith(true);
     });
 
-    it("shrinks an expanded panel from the same group, once, even with an edge tab", () => {
+    it("ends the expanded state below md and tells the host", () => {
       const onExpandedChange = vi.fn();
-      setup({ expanded: true, onExpandedChange, edgeTab: hostTab });
-      expect(screen.getAllByRole("button", { name: "Shrink panel" })).toHaveLength(1);
-      expect(shrink().parentElement).toBe(close().parentElement);
-      expect(shrink().parentElement).toHaveAttribute("data-action-circle-group");
-      fireEvent.click(shrink());
+      setup({ expanded: true, aside: <p>aside</p>, onExpandedChange, edgeTab: hostTab });
       expect(onExpandedChange).toHaveBeenCalledWith(false);
+      absent("Shrink panel");
+      expect(screen.queryByText("aside")).not.toBeInTheDocument();
+      const shell = screen.getByRole("complementary").parentElement;
+      expect(shell).toHaveAttribute("data-expanded", "false");
+      expect(shell).toHaveAttribute("data-sheet-position", "peek");
     });
 
     it("is an icon button colored from the accent from md without an edge tab", () => {
@@ -999,16 +1054,27 @@ describe("DetailPanel", () => {
       expect(onExpandedChange).toHaveBeenCalledWith(false);
     });
 
-    it("moves to the header inside a sheet host from md, and back to the edge tab when the host drops it", async () => {
+    it("is not offered inside a sheet host from md, and returns to the edge tab when the host drops it", async () => {
       sheetViewport = false;
       document.body.setAttribute("data-sheet-viewport", "");
       setup({ onExpandedChange: vi.fn(), edgeTab: hostTab });
-      expect(extend().closest("header")).not.toBeNull();
-      expect(extend().parentElement).not.toHaveAttribute("data-action-circle-group");
+      absent("Extend panel");
       absent("Hide panel");
       await act(async () => document.body.removeAttribute("data-sheet-viewport"));
       absent("Extend panel");
       expect(screen.getByRole("button", { name: "Hide panel" })).toBeInTheDocument();
+    });
+
+    it("ends the expanded state when a sheet host appears from md", async () => {
+      sheetViewport = false;
+      const onExpandedChange = vi.fn();
+      setup({ expanded: true, aside: <p>aside</p>, onExpandedChange, edgeTab: hostTab });
+      expect(onExpandedChange).not.toHaveBeenCalled();
+      await act(async () => document.body.setAttribute("data-sheet-viewport", ""));
+      expect(onExpandedChange).toHaveBeenCalledExactlyOnceWith(false);
+      expect(screen.queryByText("aside")).not.toBeInTheDocument();
+      expect(screen.getByRole("complementary").parentElement).toHaveAttribute("data-expanded", "false");
+      document.body.removeAttribute("data-sheet-viewport");
     });
 
     it("renders nothing without onExpandedChange", () => {

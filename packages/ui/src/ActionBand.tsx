@@ -13,7 +13,7 @@ export type ActionButtonProps = {
   onClick?: MouseEventHandler<HTMLButtonElement>;
   disabled?: boolean;
   title?: string;
-  /** Below md, a smaller circle and icon; the button keeps the touch target on coarse pointers. */
+  /** Below md or in a `data-sheet-viewport` host, a smaller circle and icon; the button keeps the touch target on coarse pointers. */
   compact?: boolean;
   /** Shows only the circle; `label` stays the accessible name unless `aria-label` overrides it. Needs `compact`. */
   iconOnly?: boolean;
@@ -34,7 +34,7 @@ export function ActionButton({ icon, label, caption, onClick, disabled, title, c
       className={cn(
         "group flex flex-col items-center gap-1 text-center text-xs text-[var(--action-button-fg,var(--color-text))] focus-visible:outline-none disabled:opacity-50",
         compact && iconOnly && "max-md:w-auto justify-center [@media(pointer:coarse)]:min-h-[var(--layout-touch-target)] [@media(pointer:coarse)]:min-w-[var(--layout-touch-target)]",
-        compact && !iconOnly && "w-16 max-md:w-14 [@media(pointer:coarse)]:min-h-[var(--layout-touch-target)] [@media(pointer:coarse)]:min-w-[var(--layout-touch-target)]",
+        compact && !iconOnly && "w-16 max-md:w-14 [[data-sheet-viewport]_&]:w-14 [@media(pointer:coarse)]:min-h-[var(--layout-touch-target)] [@media(pointer:coarse)]:min-w-[var(--layout-touch-target)]",
         !compact && "w-16",
       )}
     >

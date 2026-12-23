@@ -36,8 +36,10 @@ describe("ActionCircleButton", () => {
       "group-focus-visible:ring-2",
       "max-md:h-[var(--action-button-disk,1.5rem)]",
       "max-md:w-[var(--action-button-disk,1.5rem)]",
+      "[[data-sheet-viewport]_&]:h-[var(--action-button-disk,1.5rem)]",
+      "[[data-sheet-viewport]_&]:w-[var(--action-button-disk,1.5rem)]",
     );
-    expect(disk?.firstElementChild).toHaveClass("max-md:scale-[.65]");
+    expect(disk?.firstElementChild).toHaveClass("max-md:scale-[.65]", "[[data-sheet-viewport]_&]:scale-[.65]");
     expect(disk?.firstElementChild?.firstElementChild?.tagName).toBe("svg");
   });
 
