@@ -666,7 +666,6 @@ export const DetailPanel = forwardRef<HTMLDivElement, DetailPanelProps>(function
                 style={actionGroupStyle}
               >
                 {headerActions}
-                {expandButton}
                 {closeButton}
               </div>
             ) : (

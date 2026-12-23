@@ -995,6 +995,18 @@ describe("DetailPanel", () => {
       expect(screen.getByRole("button", { name: "Hide panel" })).toBeInTheDocument();
     });
 
+    it("ends the expanded state when a sheet host appears from md", async () => {
+      sheetViewport = false;
+      const onExpandedChange = vi.fn();
+      setup({ expanded: true, aside: <p>aside</p>, onExpandedChange, edgeTab: hostTab });
+      expect(onExpandedChange).not.toHaveBeenCalled();
+      await act(async () => document.body.setAttribute("data-sheet-viewport", ""));
+      expect(onExpandedChange).toHaveBeenCalledExactlyOnceWith(false);
+      expect(screen.queryByText("aside")).not.toBeInTheDocument();
+      expect(screen.getByRole("complementary").parentElement).toHaveAttribute("data-expanded", "false");
+      document.body.removeAttribute("data-sheet-viewport");
+    });
+
     it("renders nothing without onExpandedChange", () => {
       setup();
       absent("Extend panel");
