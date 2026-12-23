@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.45.1](https://github.com/BehindTheMusicTree/ui/compare/v0.45.0...v0.45.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **detail-panel:** keep tinted header buttons readable when active ([#173](https://github.com/BehindTheMusicTree/ui/issues/173)) ([615625c](https://github.com/BehindTheMusicTree/ui/commit/615625c7f07683f91c1bd73dfbb0302161095294))
+
 ## [0.45.0](https://github.com/BehindTheMusicTree/ui/compare/v0.44.0...v0.45.0) (2026-12-23)
 
 
