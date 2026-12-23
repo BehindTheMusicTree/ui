@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.43.0](https://github.com/BehindTheMusicTree/ui/compare/v0.42.1...v0.43.0) (2026-12-23)
+
+
+### Features
+
+* **breadcrumb:** let callers supply the home icon ([#166](https://github.com/BehindTheMusicTree/ui/issues/166)) ([09c7467](https://github.com/BehindTheMusicTree/ui/commit/09c7467cff1e24f4e5bf291aca61867f9cf8d174))
+
 ## [0.42.1](https://github.com/BehindTheMusicTree/ui/compare/v0.42.0...v0.42.1) (2026-12-22)
 
 
