@@ -903,12 +903,6 @@ describe("DetailPanel", () => {
       expect(group.style.getPropertyValue("--action-button-fg")).toBe("");
     });
 
-    it("keeps the group on an expanded panel, without the compact alignment", () => {
-      setup({ expanded: true });
-      expect(close().parentElement).toHaveAttribute("data-action-circle-group");
-      expect(close().parentElement).not.toHaveClass("max-md:[&>button]:items-start");
-    });
-
     it("hides a grouped Close from md in the title row when titleInSearch is set", () => {
       setup({ titleInSearch: true });
       expect(close()).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:hidden");
@@ -942,25 +936,23 @@ describe("DetailPanel", () => {
     const shrink = () => screen.getByRole("button", { name: "Shrink panel" });
     const absent = (name: string) => expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
 
-    it("is a circle of the group below md, between the header actions and Close", () => {
-      const onExpandedChange = vi.fn();
-      setup({ headerActions: share, onExpandedChange, edgeTab: hostTab });
+    it("is not offered below md, where the drag handle resizes the sheet", () => {
+      setup({ headerActions: share, onExpandedChange: vi.fn(), edgeTab: hostTab });
       const group = close().parentElement!;
-      expect(Array.from(group.children, (child) => child.getAttribute("aria-label"))).toEqual(["Share Rock", "Extend panel", "Close"]);
-      expect(extend()).toHaveClass("group");
+      expect(Array.from(group.children, (child) => child.getAttribute("aria-label"))).toEqual(["Share Rock", "Close"]);
+      absent("Extend panel");
       absent("Hide panel");
-      fireEvent.click(extend());
-      expect(onExpandedChange).toHaveBeenCalledWith(true);
     });
 
-    it("shrinks an expanded panel from the same group, once, even with an edge tab", () => {
+    it("ends the expanded state below md and tells the host", () => {
       const onExpandedChange = vi.fn();
-      setup({ expanded: true, onExpandedChange, edgeTab: hostTab });
-      expect(screen.getAllByRole("button", { name: "Shrink panel" })).toHaveLength(1);
-      expect(shrink().parentElement).toBe(close().parentElement);
-      expect(shrink().parentElement).toHaveAttribute("data-action-circle-group");
-      fireEvent.click(shrink());
+      setup({ expanded: true, aside: <p>aside</p>, onExpandedChange, edgeTab: hostTab });
       expect(onExpandedChange).toHaveBeenCalledWith(false);
+      absent("Shrink panel");
+      expect(screen.queryByText("aside")).not.toBeInTheDocument();
+      const shell = screen.getByRole("complementary").parentElement;
+      expect(shell).toHaveAttribute("data-expanded", "false");
+      expect(shell).toHaveAttribute("data-sheet-position", "peek");
     });
 
     it("is an icon button colored from the accent from md without an edge tab", () => {
@@ -992,12 +984,11 @@ describe("DetailPanel", () => {
       expect(onExpandedChange).toHaveBeenCalledWith(false);
     });
 
-    it("moves to the header inside a sheet host from md, and back to the edge tab when the host drops it", async () => {
+    it("is not offered inside a sheet host from md, and returns to the edge tab when the host drops it", async () => {
       sheetViewport = false;
       document.body.setAttribute("data-sheet-viewport", "");
       setup({ onExpandedChange: vi.fn(), edgeTab: hostTab });
-      expect(extend().closest("header")).not.toBeNull();
-      expect(extend().parentElement).not.toHaveAttribute("data-action-circle-group");
+      absent("Extend panel");
       absent("Hide panel");
       await act(async () => document.body.removeAttribute("data-sheet-viewport"));
       absent("Extend panel");

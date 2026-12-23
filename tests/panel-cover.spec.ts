@@ -28,9 +28,6 @@ test("mobile grabber and overlaid header controls remain clickable", async ({ pa
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?panelCover");
   await expect(page.getByRole("heading", { name: "Cover demo" })).toBeVisible();
-  await page.getByRole("button", { name: "Extend panel" }).click();
-  await expect(page.getByText("Family column")).toBeVisible();
-  await page.getByRole("button", { name: "Shrink panel" }).click();
   await page.getByRole("button", { name: "Resize panel" }).click();
   await expect(page.getByRole("button", { name: "Resize panel" })).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Escape");
