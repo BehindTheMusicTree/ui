@@ -63,6 +63,38 @@ test.describe("compact sheet header", () => {
   }
 });
 
+test.describe("active header buttons", () => {
+  // White at 34% over the demo accent #6b7280 (12% at rest), and the neutral border token.
+  const accentActive = "color(srgb 0.616941 0.635059 0.671294)";
+  const neutralActive = "rgb(229, 231, 235)";
+
+  for (const [query, expected] of [["&accent", accentActive], ["", neutralActive]]) {
+    test(`grouped circles use the ${query ? "lighter accent" : "neutral color"}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`/?panelCover${query}`);
+      for (const name of ["Share", "Close"]) {
+        const button = page.locator("[data-detail-panel] header").getByRole("button", { name });
+        await button.hover();
+        await expect(button.locator("> span")).toHaveCSS("background-color", expected);
+      }
+    });
+  }
+
+  // The header over a cover is untinted on desktop, so its button keeps the muted surface there.
+  for (const [name, query, expected] of [
+    ["the lighter accent in a tinted header", "&noCover", accentActive],
+    ["the neutral color over a cover", "", "rgb(243, 244, 246)"],
+  ]) {
+    test(`icon buttons use ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(`/?panelCover&accent${query}`);
+      const button = page.locator("[data-detail-panel] header").getByRole("button", { name: "Extend panel" });
+      await button.hover();
+      await expect(button).toHaveCSS("background-color", expected);
+    });
+  }
+});
+
 test.describe("sheet actions", () => {
   for (const [name, width, height, query] of [
     ["at 390px", 390, 844, ""],
