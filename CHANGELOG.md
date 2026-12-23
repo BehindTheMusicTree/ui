@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.45.2](https://github.com/BehindTheMusicTree/ui/compare/v0.45.1...v0.45.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **detail-panel:** use the compact sheet header in phone landscape ([#175](https://github.com/BehindTheMusicTree/ui/issues/175)) ([9131589](https://github.com/BehindTheMusicTree/ui/commit/9131589b9b6c63356cf8bbbebf661b289b336837))
+
 ## [0.45.1](https://github.com/BehindTheMusicTree/ui/compare/v0.45.0...v0.45.1) (2026-12-23)
 
 
