@@ -12,8 +12,9 @@ export interface BreadcrumbItem {
 }
 
 export interface BreadcrumbProps {
-  /** The root crumb, drawn as a home icon; `label` is its accessible name (e.g. "All genres"). */
-  home: { label: string; onSelect: () => void };
+  /** The root crumb, drawn as an icon; `label` is its accessible name (e.g. "All genres").
+   * `icon` is decorative (`aria-hidden`) and sized by the caller; it defaults to a house. */
+  home: { label: string; onSelect: () => void; icon?: ReactNode };
   /** The trail below home, root first; the last item is the current location. */
   items: readonly BreadcrumbItem[];
   /** Called with the id of a clicked ancestor (any item but the last). */
@@ -71,7 +72,7 @@ export function Breadcrumb({
         onClick={home.onSelect}
         className={cn(crumbClassName, "flex items-center")}
       >
-        <MdHome aria-hidden="true" size={14} />
+        {home.icon ?? <MdHome aria-hidden="true" size={14} />}
       </button>
       {current && separator}
       {collapsed && (

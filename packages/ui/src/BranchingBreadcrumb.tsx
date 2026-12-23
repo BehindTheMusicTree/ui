@@ -185,7 +185,7 @@ function BranchingTrail({ home, routes, activeOccurrenceId, onSelect, onSelectCu
         {layout.positions.map(({ id, row, column }) => {
           const isHome = id === homeId;
           const node = diagram.nodes[id];
-          const label = isHome ? <MdHome aria-hidden="true" size={14} /> : node.label;
+          const label = isHome ? home.icon ?? <MdHome aria-hidden="true" size={14} /> : node.label;
           const current = id === currentId;
           const disclosureId = isHome ? null : node.targetId;
           const select = isHome ? home.onSelect : current ? onSelectCurrent : () => onSelect(node.targetId);

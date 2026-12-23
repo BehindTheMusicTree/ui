@@ -32,7 +32,8 @@ root-first (without the separate `home` item). Give equivalent segments the same
 selectable occurrence its own `id`. All routes must end at one shared key, which must not also
 appear as an ancestor. `onSelect(id)` receives the clicked occurrence; on shared segments it
 prefers the active route when present. `onSelectCurrent`, when provided, handles the one current
-item separately.
+item separately. Both components draw the root crumb as a house; pass `home.icon` to replace it with
+your own decorative (`aria-hidden`), caller-sized icon.
 
 The diagram uses its allocated width to choose a layout. Between forks and joins, nodes are spaced
 evenly on their lane, with one chevron per horizontal connecting segment where it fits. The floating

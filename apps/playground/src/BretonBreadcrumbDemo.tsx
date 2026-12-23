@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FaEarthEurope } from "react-icons/fa6";
 import { BranchingBreadcrumb, Button, type BreadcrumbRoute } from "@behindthemusictree/ui";
 import { BreadcrumbDemoCanvas } from "./BreadcrumbDemoCanvas";
 
@@ -48,7 +49,7 @@ export function BretonBreadcrumbDemo() {
       </div>
       <BreadcrumbDemoCanvas>
         <BranchingBreadcrumb
-          home={{ label: "All genres", onSelect: () => setSelected("home") }}
+          home={{ label: "All genres", onSelect: () => setSelected("home"), icon: <FaEarthEurope aria-hidden="true" size={14} /> }}
           routes={routes}
           activeOccurrenceId={active}
           onSelect={setSelected}
