@@ -63,6 +63,33 @@ test.describe("compact sheet header", () => {
   }
 });
 
+test.describe("sheet actions", () => {
+  for (const [name, width, height, query] of [
+    ["at 390px", 390, 844, ""],
+    ["inside a sheet-viewport host at 932px", 932, 430, "&sheetViewport"],
+  ] as const) {
+    test(`are compact ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`/?panelCover&panelActionBand${query}`);
+      const panel = page.locator("[data-detail-panel]");
+      for (const label of ["Share", "Close"]) {
+        const button = panel.locator("header").getByRole("button", { name: label });
+        expect(await button.boundingBox()).toMatchObject({ width: 44, height: 44 });
+        expect(await button.locator("> span").boundingBox()).toMatchObject({ width: 32, height: 32 });
+      }
+      const play = panel.getByRole("button", { name: "Play" });
+      expect((await play.locator("> span").boundingBox())!.height).toBe(24);
+    });
+  }
+
+  test("keep the full-size band disk on desktop", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/?panelCover&panelActionBand");
+    const play = page.locator("[data-detail-panel]").getByRole("button", { name: "Play" });
+    expect((await play.locator("> span").boundingBox())!.height).toBe(40);
+  });
+});
+
 async function centerY(locator: Locator) {
   const box = (await locator.boundingBox())!;
   return box.y + box.height / 2;
