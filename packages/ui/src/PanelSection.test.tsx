@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PanelSection } from "./PanelSection";
 
 describe("PanelSection", () => {
@@ -21,5 +21,18 @@ describe("PanelSection", () => {
     expect(document.activeElement).toBe(title);
     await user.keyboard("{Enter}");
     expect(title.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("blurs a field inside the section before collapsing it", async () => {
+    const user = userEvent.setup();
+    const onBlur = vi.fn();
+    render(
+      <PanelSection title="Summary">
+        <textarea aria-label="Text" onBlur={onBlur} />
+      </PanelSection>,
+    );
+    await user.click(screen.getByRole("textbox"));
+    await user.click(screen.getByRole("button", { name: "Summary" }));
+    expect(onBlur).toHaveBeenCalledOnce();
   });
 });
