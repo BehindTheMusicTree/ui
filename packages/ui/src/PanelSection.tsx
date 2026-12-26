@@ -22,6 +22,8 @@ export function PanelSection({ title, children, defaultOpen = true, className }:
           type="button"
           aria-expanded={open}
           aria-controls={contentId}
+          // A clicked title would keep focus and show the ring on the next key press.
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => setOpen((isOpen) => !isOpen)}
           className={cn("flex items-center justify-between w-full", PANEL_LABEL_CLASS, "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]")}
         >
