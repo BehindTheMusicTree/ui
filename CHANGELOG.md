@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.45.3](https://github.com/BehindTheMusicTree/ui/compare/v0.45.2...v0.45.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* **ui:** clear pointer focus from panel section titles ([#177](https://github.com/BehindTheMusicTree/ui/issues/177)) ([edb6e6c](https://github.com/BehindTheMusicTree/ui/commit/edb6e6c9c90a5b2d26be213b8443215b70b40ac9))
+
 ## [0.45.2](https://github.com/BehindTheMusicTree/ui/compare/v0.45.1...v0.45.2) (2026-12-23)
 
 
