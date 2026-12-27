@@ -2,6 +2,7 @@ export * from "./PanelSection";
 export * from "./Breadcrumb";
 export * from "./BranchingBreadcrumb";
 export * from "./DetailPanel";
+export * from "./Slider";
 export * from "./Combobox";
 export * from "./SearchCombobox";
 export * from "./useObscuredInset";

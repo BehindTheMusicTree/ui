@@ -20,7 +20,7 @@ for (const file of ["index.js", "index.cjs"]) {
 }
 
 const requireCjs = createRequire(import.meta.url);
-const required = ["Page", "Button", "DetailPanel", "DetailPanelSearchLayout", "Combobox", "UploadButtons"];
+const required = ["Page", "Button", "DetailPanel", "DetailPanelSearchLayout", "Combobox", "UploadButtons", "Slider"];
 const esmExports = await import(join(dist, "index.js"));
 const cjsExports = requireCjs(join(dist, "index.cjs"));
 for (const [label, exports] of [["esm", esmExports], ["cjs", cjsExports]]) {

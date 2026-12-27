@@ -4,6 +4,7 @@ import {
   IconTextButton,
   Input,
   Select,
+  Slider,
   Textarea,
   Checkbox,
   Field,
@@ -180,6 +181,17 @@ function BranchingBreadcrumbDemo() {
   );
 }
 
+function SliderDemo() {
+  const [year, setYear] = useState(1900);
+  const [committedYear, setCommittedYear] = useState(year);
+  return (
+    <section aria-label="Slider demo" className="space-y-2">
+      <Slider label="Year" min={1800} max={2000} value={year} onChange={setYear} onChangeEnd={setCommittedYear} />
+      <output aria-label="Committed year">{committedYear}</output>
+    </section>
+  );
+}
+
 export function App() {
   const [page, setPage] = useState(1);
 
@@ -220,6 +232,8 @@ export function App() {
         <Skeleton className="h-8 w-32" />
         <RingLoader />
       </section>
+
+      <SliderDemo />
 
       <PageAndFormDemo />
 
