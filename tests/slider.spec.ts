@@ -48,6 +48,29 @@ test.describe("touch slider", () => {
     await expect(slider).toHaveAttribute("aria-valuenow", "1800");
     await expect(page.getByRole("status", { name: "Committed year" })).toHaveText("1800");
   });
+
+  test("a drag takes focus from a text field without showing the ring", async ({ page }) => {
+    await page.goto("/");
+    const slider = page.getByRole("slider", { name: "Year" });
+    await page.getByRole("textbox").first().focus();
+    await slider.scrollIntoViewIfNeeded();
+    const box = (await slider.boundingBox())!;
+    const y = box.y + box.height / 2;
+    const touch = await page.context().newCDPSession(page);
+    const send = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+      touch.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y }] });
+
+    await send("touchStart", box.x + box.width / 4);
+    await send("touchMove", box.x + box.width / 2);
+    await send("touchMove", box.x + box.width - 1);
+    await send("touchEnd");
+    await expect(page.getByRole("status", { name: "Committed year" })).toHaveText("2000");
+    await expect(slider).toBeFocused();
+    await expect(slider).toHaveCSS("box-shadow", "none");
+
+    await page.keyboard.press("ArrowLeft");
+    await expect(slider).toHaveAttribute("aria-valuenow", "1999");
+  });
 });
 
 test("shows the focus ring for keyboard focus only", async ({ page }) => {

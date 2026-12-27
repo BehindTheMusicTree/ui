@@ -86,6 +86,8 @@ export function Slider({ min, max, step = 1, value, onChange, onChangeEnd, label
     const onThumb = rect.width > 0 && event.clientX >= rect.left && event.clientX <= rect.right;
     const grab = onThumb ? { offset: event.clientX - (rect.left + rect.width / 2), startX: event.clientX } : undefined;
     const active: Gesture = { pointerId: event.pointerId, value: current, pending: [], grab };
+    // A mouse press focuses natively, but a touch drag does not.
+    if (event.pointerType !== "mouse") event.currentTarget.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
     event.currentTarget.setPointerCapture(event.pointerId);
     gesture.current = active;
     updateFromPointer(event, active);
