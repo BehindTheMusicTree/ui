@@ -49,3 +49,16 @@ test.describe("touch slider", () => {
     await expect(page.getByRole("status", { name: "Committed year" })).toHaveText("1800");
   });
 });
+
+test("shows the focus ring for keyboard focus only", async ({ page }) => {
+  await page.goto("/");
+  const slider = page.getByRole("slider", { name: "Year" });
+  await slider.click();
+  await expect(slider).toBeFocused();
+  await expect(slider).toHaveCSS("box-shadow", "none");
+
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(slider).toBeFocused();
+  await expect(slider).not.toHaveCSS("box-shadow", "none");
+});
