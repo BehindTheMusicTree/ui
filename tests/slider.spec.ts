@@ -16,6 +16,27 @@ test("the slider previews a captured drag outside its track and commits on relea
   await expect(committed).toHaveText("2000");
 });
 
+test("pressing the thumb off centre keeps the value and the grab offset", async ({ page }) => {
+  await page.goto("/");
+  const slider = page.getByRole("slider", { name: "Year" });
+  await slider.scrollIntoViewIfNeeded();
+  const before = Number(await slider.getAttribute("aria-valuenow"));
+  const thumb = (await slider.locator("div.size-4").boundingBox())!;
+  const x = thumb.x + thumb.width - 1;
+  const y = thumb.y + thumb.height / 2;
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(slider).toHaveAttribute("aria-valuenow", String(before));
+
+  await page.mouse.down();
+  await page.mouse.move(x + 1, y);
+  await page.mouse.move(x, y);
+  await page.mouse.up();
+  await expect(slider).toHaveAttribute("aria-valuenow", String(before));
+});
+
 test.describe("touch slider", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 

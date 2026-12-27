@@ -20,7 +20,9 @@ function mount(overrides: Partial<SliderProps> = {}) {
 }
 
 function useTrackGeometry(slider: HTMLElement) {
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 0, 100, 4));
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    return this.classList.contains("size-4") ? new DOMRect() : new DOMRect(10, 0, 100, 4);
+  });
   const capture = vi.fn();
   Object.defineProperty(slider, "setPointerCapture", { value: capture });
   return capture;
@@ -70,6 +72,37 @@ describe("Slider", () => {
     const { slider, onChange } = mount({ min: 0.1, max: 1, step: 0.1, value: 0.2 });
     fireEvent.keyDown(slider, { key: "ArrowRight" });
     expect(onChange).toHaveBeenCalledExactlyOnceWith(0.3);
+  });
+
+  it("advances fractional steps far from zero", () => {
+    const { slider, onChange } = mount({ min: 1900, max: 2000, step: 0.1, value: 1900.1 });
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(1900.2);
+  });
+
+  it.each(["keyUp", "blur"] as const)("commits a parent replacement, not the stale preview, on %s", (ending) => {
+    const onChangeEnd = vi.fn();
+    const props = { min: 0, max: 100, label: "Level", onChange: vi.fn(), onChangeEnd };
+    const { rerender } = render(<Slider {...props} value={20} />);
+    const slider = screen.getByRole("slider");
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    rerender(<Slider {...props} value={21} />);
+    rerender(<Slider {...props} value={80} />);
+    fireEvent[ending](slider, { key: "ArrowRight" });
+    expect(onChangeEnd).toHaveBeenCalledExactlyOnceWith(80);
+  });
+
+  it("keeps the latest preview when the parent echoes an earlier one late", () => {
+    const onChangeEnd = vi.fn();
+    const props = { min: 0, max: 100, label: "Level", onChange: vi.fn(), onChangeEnd };
+    const { rerender } = render(<Slider {...props} value={20} />);
+    const slider = screen.getByRole("slider");
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    fireEvent.keyDown(slider, { key: "ArrowRight", repeat: true });
+    // The parent never applied the first preview, so the second is computed from it, not from `value`.
+    rerender(<Slider {...props} value={21} />);
+    fireEvent.keyUp(slider, { key: "ArrowRight" });
+    expect(onChangeEnd).toHaveBeenCalledExactlyOnceWith(22);
   });
 
   it("captures a drag, ignores other pointers and commits only on pointer up", () => {
