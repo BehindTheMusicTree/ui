@@ -24,6 +24,19 @@ Components are styled with Tailwind utility classes referencing CSS custom prope
 BTMT, define the variables yourself instead; the ones currently read are `--color-primary`,
 `--color-neutral-{100,200,300,700}`, `--color-red-{600,700}`, `--color-green-600` and, on touch screens, `--layout-touch-target`. `DetailPanel` also reads the `--layout-*` panel tokens (`--layout-panel-edge`, `--layout-sheet-peek`, `--layout-panel-aside-w`, `--layout-center-*`), which need brand ≥ 12.10. `Page` reads `--layout-page-max-w`, `--layout-page-max-w-narrow`, `--layout-gutter`, `--layout-band-top` and `--layout-panel-gap`, and the form components read `--color-surface`, `--color-surface-muted`, `--color-border`, `--color-text`, `--color-text-muted` and `--color-focus-ring`; the page width tokens need brand ≥ 12.13. Load `@behindthemusictree/brand/styles` to give `body` its background and text colour.
 
+### Slider
+
+Use `Slider` for a controlled numeric value. Update `value` in `onChange` to show the preview;
+use `onChangeEnd` for work that should wait for pointer or keyboard release. Repeated key presses
+preview continuously and commit once when their keys are released (or when focus leaves). A
+cancelled pointer gesture does not commit. The slider accepts a `label` for assistive technology
+and an optional `formatValue` for both the bubble and the announced value.
+
+Pass `min`, `max` and `step` for a linear scale, or `stops` for an uneven one: the increasing list of
+selectable values, spaced evenly on the track. A `value` between two stops is shown in between, and the
+arrow keys move to the next stop. `marks` draws graduations below the track, longer when they have a
+`label`; leave enough room between labels, as they are not hidden when they overlap.
+
 ### Canvas breadcrumbs
 
 Use `Breadcrumb` for one ordered route. `BranchingBreadcrumb` accepts `routes` of the form

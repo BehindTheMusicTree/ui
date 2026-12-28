@@ -8,8 +8,9 @@ export const floatingControlCardShadowClassName = "drop-shadow-[0_2px_6px_rgba(2
 export const floatingControlCardClassName =
   `${floatingControlCardRadiusClassName} border border-[var(--color-border)] bg-[var(--color-surface)] p-[0.1875rem] ${floatingControlCardShadowClassName}`;
 
+export const floatingControlHeightClassName = "h-8 [@media(pointer:coarse)]:h-[var(--layout-touch-target)]";
 export const floatingControlCellClassName =
-  "h-8 w-8 [@media(pointer:coarse)]:h-[var(--layout-touch-target)] [@media(pointer:coarse)]:w-[var(--layout-touch-target)]";
+  `${floatingControlHeightClassName} w-8 [@media(pointer:coarse)]:w-[var(--layout-touch-target)]`;
 
 /** Selected / unselected look of a floating cell, shared by every pressed-state control. */
 export function floatingControlCellStateClassName(selected: boolean): string {

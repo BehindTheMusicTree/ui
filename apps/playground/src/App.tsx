@@ -4,6 +4,7 @@ import {
   IconTextButton,
   Input,
   Select,
+  Slider,
   Textarea,
   Checkbox,
   Field,
@@ -180,6 +181,48 @@ function BranchingBreadcrumbDemo() {
   );
 }
 
+// Steps follow how often country dates occur in the staging region map (measured once, 2026-12-27).
+const YEAR_STEPS = [[-4000, 500], [-500, 100], [500, 50], [1200, 10], [1800, 2], [1900, 1]] as const;
+const LAST_YEAR = 2026;
+const YEAR_STOPS = YEAR_STEPS.flatMap(([from, step], i) => {
+  const end = YEAR_STEPS[i + 1]?.[0] ?? LAST_YEAR + 1;
+  // There is no year 0.
+  return Array.from({ length: Math.ceil((end - from) / step) }, (_, n) => from + n * step || 1);
+});
+const YEAR_MARKS = [
+  ...[-4000, 1500, 1800, 1900, 1950, 2000].map((value) => ({ value, label: String(value) })),
+  ...[-500, 500, 1200, 1300, 1400, 1600, 1700, 1850, 1910, 1920, 1930, 1940, 1960, 1970, 1980, 1990, 2010, 2020].map((value) => ({ value })),
+];
+
+function GraduatedSliderDemo() {
+  const [date, setDate] = useState(1900);
+  return (
+    <section aria-label="Graduated slider demo">
+      <Slider label="Map date" stops={YEAR_STOPS} marks={YEAR_MARKS} value={date} onChange={setDate} />
+    </section>
+  );
+}
+
+function ShortLabelSliderDemo() {
+  const [level, setLevel] = useState(5);
+  return (
+    <section aria-label="Short label slider demo">
+      <Slider label="Volume" min={0} max={10} marks={[{ value: 0, label: "0" }, { value: 5 }, { value: 10, label: "10" }]} value={level} onChange={setLevel} />
+    </section>
+  );
+}
+
+function SliderDemo() {
+  const [year, setYear] = useState(1900);
+  const [committedYear, setCommittedYear] = useState(year);
+  return (
+    <section aria-label="Slider demo" className="space-y-2">
+      <Slider label="Year" min={1800} max={2000} marks={[1800, 1900, 2000].map((mark) => ({ value: mark, label: String(mark) }))} value={year} onChange={setYear} onChangeEnd={setCommittedYear} />
+      <output aria-label="Committed year">{committedYear}</output>
+    </section>
+  );
+}
+
 export function App() {
   const [page, setPage] = useState(1);
 
@@ -220,6 +263,12 @@ export function App() {
         <Skeleton className="h-8 w-32" />
         <RingLoader />
       </section>
+
+      <SliderDemo />
+
+      <GraduatedSliderDemo />
+
+      <ShortLabelSliderDemo />
 
       <PageAndFormDemo />
 
