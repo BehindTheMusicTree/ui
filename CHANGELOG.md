@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.46.0](https://github.com/BehindTheMusicTree/ui/compare/v0.45.4...v0.46.0) (2026-12-28)
+
+
+### Features
+
+* **ui:** add an accessible slider ([#180](https://github.com/BehindTheMusicTree/ui/issues/180)) ([3d4c9bc](https://github.com/BehindTheMusicTree/ui/commit/3d4c9bc4e1369bd7882aaa09088f63ffc76ad751))
+
 ## [0.45.4](https://github.com/BehindTheMusicTree/ui/compare/v0.45.3...v0.45.4) (2026-12-28)
 
 
