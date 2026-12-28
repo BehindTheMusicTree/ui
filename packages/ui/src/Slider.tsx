@@ -91,6 +91,10 @@ type Gesture = { value: number; pending: number[] } & (
   | { keys: Set<string> }
 );
 
+/** Centers a label on its point of the track, shifted as needed to stay inside the component (0.5rem is its `px-2`). */
+const centeredInside = (fraction: number) =>
+  `translateX(clamp(${-fraction * 100}cqw - 0.5rem, -50%, ${(1 - fraction) * 100}cqw + 0.5rem - 100%))`;
+
 export function Slider({ value, onChange, onChangeEnd, label, formatValue = String, marks = [], className, ...range }: SliderProps) {
   const track = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLDivElement>(null);
@@ -216,29 +220,31 @@ export function Slider({ value, onChange, onChangeEnd, label, formatValue = Stri
           floatingControlHeightClassName,
         )}
       >
-        <div ref={track} aria-hidden="true" className="pointer-events-none relative h-1 w-full rounded-full bg-[var(--color-text-muted)]">
+        <div ref={track} aria-hidden="true" className="pointer-events-none relative h-1 w-full rounded-full [container-type:inline-size] bg-[var(--color-text-muted)]">
           {marks.filter((mark) => mark.value >= min && mark.value <= max).map((mark) => (
-            <div
-              key={mark.value}
-              data-slider-mark={mark.value}
-              className={cn(
-                "absolute top-full flex flex-col pt-1",
-                // End labels extend inwards, so they stay inside the component.
-                mark.value === min ? "items-start" : mark.value === max ? "-translate-x-full items-end" : "-translate-x-1/2 items-center",
+            <div key={mark.value} data-slider-mark={mark.value} className="absolute top-full" style={{ left: `${scale.toFraction(mark.value) * 100}%` }}>
+              <div className={cn("absolute top-1 w-px -translate-x-1/2 bg-[var(--color-text-muted)]", mark.label ? "h-2" : "h-1")} />
+              {mark.label && (
+                <span
+                  className="absolute top-3 whitespace-nowrap text-xs leading-4 tabular-nums text-[var(--color-text-muted)]"
+                  style={{ transform: centeredInside(scale.toFraction(mark.value)) }}
+                >
+                  {mark.label}
+                </span>
               )}
-              style={{ left: `${scale.toFraction(mark.value) * 100}%` }}
-            >
-              <div className={cn("w-px bg-[var(--color-text-muted)]", mark.label ? "h-2" : "h-1")} />
-              {mark.label && <span className={cn("whitespace-nowrap text-xs leading-4 tabular-nums text-[var(--color-text-muted)]", mark.value === min ? "-ml-2" : mark.value === max && "-mr-2")}>{mark.label}</span>}
             </div>
           ))}
           <div className="absolute inset-y-0 left-0 rounded-full bg-[var(--color-primary)]" style={{ width: `${position}%` }} />
           <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: `${position}%` }}>
             <div ref={thumb} className="size-4 rounded-full border border-[var(--color-surface)] bg-[var(--color-primary)]" />
-            <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--color-surface)] px-1 text-xs tabular-nums text-[var(--color-text)]">
-              {text}
-            </span>
           </div>
+          <span
+            data-slider-value
+            className="absolute bottom-full mb-2.5 whitespace-nowrap rounded bg-[var(--color-surface)] px-1 text-xs tabular-nums text-[var(--color-text)]"
+            style={{ left: `${position}%`, transform: centeredInside(position / 100) }}
+          >
+            {text}
+          </span>
         </div>
       </div>
     </div>

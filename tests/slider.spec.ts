@@ -87,20 +87,32 @@ test("shows the focus ring for keyboard focus only", async ({ page }) => {
 });
 
 for (const hasTouch of [false, true]) {
-  test(`a graduated slider keeps its labels apart and inside with ${hasTouch ? "touch" : "a mouse"}`, async ({ browser }) => {
+  test(`slider labels stay apart and inside with ${hasTouch ? "touch" : "a mouse"}`, async ({ browser }) => {
     const page = await browser.newPage({ hasTouch, isMobile: hasTouch, viewport: { width: 390, height: 844 } });
     await page.goto("/");
-    const slider = page.getByRole("slider", { name: "Map date" });
-    const outer = (await slider.locator("xpath=..").boundingBox())!;
-    const spans = await slider.locator("[data-slider-mark] span").all();
-    const labels = (await Promise.all(spans.map(async (span) => (await span.boundingBox())!))).sort((a, b) => a.x - b.x);
+    for (const [name, count] of [["Year", 3], ["Map date", 6]] as const) {
+      const slider = page.getByRole("slider", { name });
+      const outer = (await slider.locator("xpath=..").boundingBox())!;
+      const expectInside = (box: { x: number; y: number; width: number; height: number }) => {
+        expect(box.x).toBeGreaterThanOrEqual(outer.x - 0.5);
+        expect(box.x + box.width).toBeLessThanOrEqual(outer.x + outer.width + 0.5);
+        expect(box.y).toBeGreaterThanOrEqual(outer.y - 0.5);
+        expect(box.y + box.height).toBeLessThanOrEqual(outer.y + outer.height + 0.5);
+      };
+      const spans = await slider.locator("[data-slider-mark] span").all();
+      const labels = (await Promise.all(spans.map(async (span) => (await span.boundingBox())!))).sort((a, b) => a.x - b.x);
+      expect(labels).toHaveLength(count);
+      labels.forEach(expectInside);
+      labels.slice(1).forEach((label, i) => expect(label.x).toBeGreaterThan(labels[i]!.x + labels[i]!.width));
 
-    expect(labels).toHaveLength(6);
-    labels.slice(1).forEach((label, i) => expect(label.x).toBeGreaterThan(labels[i]!.x + labels[i]!.width));
-    for (const label of labels) {
-      expect(label.x).toBeGreaterThanOrEqual(outer.x - 0.5);
-      expect(label.x + label.width).toBeLessThanOrEqual(outer.x + outer.width + 0.5);
-      expect(label.y + label.height).toBeLessThanOrEqual(outer.y + outer.height + 0.5);
+      const bubble = slider.locator("[data-slider-value]");
+      const thumb = slider.locator("div.size-4");
+      const center = (box: { x: number; width: number }) => box.x + box.width / 2;
+      expect(Math.abs(center((await bubble.boundingBox())!) - center((await thumb.boundingBox())!))).toBeLessThan(1);
+      for (const key of ["Home", "End"]) {
+        await slider.press(key);
+        expectInside((await bubble.boundingBox())!);
+      }
     }
     await page.close();
   });

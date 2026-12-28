@@ -208,7 +208,7 @@ function SliderDemo() {
   const [committedYear, setCommittedYear] = useState(year);
   return (
     <section aria-label="Slider demo" className="space-y-2">
-      <Slider label="Year" min={1800} max={2000} value={year} onChange={setYear} onChangeEnd={setCommittedYear} />
+      <Slider label="Year" min={1800} max={2000} marks={[1800, 1900, 2000].map((mark) => ({ value: mark, label: String(mark) }))} value={year} onChange={setYear} onChangeEnd={setCommittedYear} />
       <output aria-label="Committed year">{committedYear}</output>
     </section>
   );
