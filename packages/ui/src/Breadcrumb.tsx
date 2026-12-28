@@ -61,7 +61,7 @@ export function Breadcrumb({
       className={cn(
         floatingControlCardClassName,
         breadcrumbCardPaddingClassName,
-        "box-border flex max-w-full items-center gap-1 overflow-hidden whitespace-nowrap text-xs text-[var(--color-text-muted)]",
+        "pointer-events-auto box-border flex max-w-full items-center gap-1 overflow-hidden whitespace-nowrap text-xs text-[var(--color-text-muted)]",
         className,
       )}
     >
