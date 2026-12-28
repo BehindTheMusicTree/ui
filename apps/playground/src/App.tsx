@@ -203,6 +203,15 @@ function GraduatedSliderDemo() {
   );
 }
 
+function ShortLabelSliderDemo() {
+  const [level, setLevel] = useState(5);
+  return (
+    <section aria-label="Short label slider demo">
+      <Slider label="Volume" min={0} max={10} marks={[{ value: 0, label: "0" }, { value: 5 }, { value: 10, label: "10" }]} value={level} onChange={setLevel} />
+    </section>
+  );
+}
+
 function SliderDemo() {
   const [year, setYear] = useState(1900);
   const [committedYear, setCommittedYear] = useState(year);
@@ -258,6 +267,8 @@ export function App() {
       <SliderDemo />
 
       <GraduatedSliderDemo />
+
+      <ShortLabelSliderDemo />
 
       <PageAndFormDemo />
 

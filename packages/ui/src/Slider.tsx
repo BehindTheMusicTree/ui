@@ -223,10 +223,10 @@ export function Slider({ value, onChange, onChangeEnd, label, formatValue = Stri
         <div ref={track} aria-hidden="true" className="pointer-events-none relative h-1 w-full rounded-full [container-type:inline-size] bg-[var(--color-text-muted)]">
           {marks.filter((mark) => mark.value >= min && mark.value <= max).map((mark) => (
             <div key={mark.value} data-slider-mark={mark.value} className="absolute top-full" style={{ left: `${scale.toFraction(mark.value) * 100}%` }}>
-              <div className={cn("absolute top-1 w-px -translate-x-1/2 bg-[var(--color-text-muted)]", mark.label ? "h-2" : "h-1")} />
+              <div className={cn("absolute left-0 top-1 w-px -translate-x-1/2 bg-[var(--color-text-muted)]", mark.label ? "h-2" : "h-1")} />
               {mark.label && (
                 <span
-                  className="absolute top-3 whitespace-nowrap text-xs leading-4 tabular-nums text-[var(--color-text-muted)]"
+                  className="absolute left-0 top-3 whitespace-nowrap text-xs leading-4 tabular-nums text-[var(--color-text-muted)]"
                   style={{ transform: centeredInside(scale.toFraction(mark.value)) }}
                 >
                   {mark.label}

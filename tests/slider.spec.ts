@@ -90,8 +90,9 @@ for (const hasTouch of [false, true]) {
   test(`slider labels stay apart and inside with ${hasTouch ? "touch" : "a mouse"}`, async ({ browser }) => {
     const page = await browser.newPage({ hasTouch, isMobile: hasTouch, viewport: { width: 390, height: 844 } });
     await page.goto("/");
-    for (const [name, count] of [["Year", 3], ["Map date", 6]] as const) {
+    for (const [name, count] of [["Year", 3], ["Map date", 6], ["Volume", 2]] as const) {
       const slider = page.getByRole("slider", { name });
+      await slider.scrollIntoViewIfNeeded();
       const outer = (await slider.locator("xpath=..").boundingBox())!;
       const expectInside = (box: { x: number; y: number; width: number; height: number }) => {
         expect(box.x).toBeGreaterThanOrEqual(outer.x - 0.5);
@@ -104,6 +105,21 @@ for (const hasTouch of [false, true]) {
       expect(labels).toHaveLength(count);
       labels.forEach(expectInside);
       labels.slice(1).forEach((label, i) => expect(label.x).toBeGreaterThan(labels[i]!.x + labels[i]!.width));
+
+      // Labels wide enough to be pushed inside are off their tick; 1900 and the short end labels are not.
+      const centred = { Year: [1900], "Map date": [1900], Volume: [0, 10] }[name];
+      const expectCentredOnTicks = async () => {
+        for (const value of centred) {
+          const mark = slider.locator(`[data-slider-mark="${value}"]`);
+          const tick = (await mark.locator("div").boundingBox())!;
+          const text = (await mark.locator("span").boundingBox())!;
+          expect(Math.abs(text.x + text.width / 2 - (tick.x + tick.width / 2))).toBeLessThan(1);
+        }
+      };
+      await expectCentredOnTicks();
+      await slider.evaluate((element) => element.setAttribute("dir", "rtl"));
+      await expectCentredOnTicks();
+      await slider.evaluate((element) => element.removeAttribute("dir"));
 
       const bubble = slider.locator("[data-slider-value]");
       const thumb = slider.locator("div.size-4");
