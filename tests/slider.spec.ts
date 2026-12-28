@@ -85,3 +85,21 @@ test("shows the focus ring for keyboard focus only", async ({ page }) => {
   await expect(slider).toBeFocused();
   await expect(slider).not.toHaveCSS("box-shadow", "none");
 });
+
+test("a graduated slider selects uneven stops and keeps its labels apart", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const slider = page.getByRole("slider", { name: "Map date" });
+  await slider.scrollIntoViewIfNeeded();
+  const labels = await slider.locator("[data-slider-mark] span").evaluateAll((spans) =>
+    spans.map((span) => span.getBoundingClientRect()).map(({ left, right }) => ({ left, right })).sort((a, b) => a.left - b.left),
+  );
+  expect(labels).toHaveLength(7);
+  labels.slice(1).forEach((label, i) => expect(label.left).toBeGreaterThan(labels[i]!.right));
+
+  await slider.focus();
+  for (const [key, year] of [["ArrowRight", "1901"], ["Home", "-4000"], ["ArrowRight", "-3500"], ["End", "2026"]] as const) {
+    await page.keyboard.press(key);
+    await expect(slider).toHaveAttribute("aria-valuenow", year);
+  }
+});

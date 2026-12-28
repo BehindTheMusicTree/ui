@@ -3,7 +3,9 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Slider, type SliderProps } from "./Slider";
 
-function mount(overrides: Partial<SliderProps> = {}) {
+type Overrides = Partial<Omit<SliderProps, "min" | "max" | "step" | "stops">> & { min?: number; max?: number; step?: number };
+
+function mount(overrides: Overrides = {}) {
   const onChange = vi.fn();
   const onChangeEnd = vi.fn();
   function Controlled() {
@@ -103,6 +105,46 @@ describe("Slider", () => {
     rerender(<Slider {...props} value={21} />);
     fireEvent.keyUp(slider, { key: "ArrowRight" });
     expect(onChangeEnd).toHaveBeenCalledExactlyOnceWith(22);
+  });
+
+  describe("with stops", () => {
+    const stops = [-4000, -500, 1, 1800, 1900, 1901];
+    function mountStops(value: number) {
+      const onChange = vi.fn();
+      render(<Slider stops={stops} label="Level" value={value} onChange={onChange} marks={[{ value: 1, label: "one" }, { value: 1800 }, { value: 3000, label: "outside" }]} />);
+      return { slider: screen.getByRole("slider"), onChange };
+    }
+
+    it("takes its bounds from the stops and spaces them evenly", () => {
+      const { slider } = mountStops(1);
+      expect(slider).toHaveAttribute("aria-valuemin", "-4000");
+      expect(slider).toHaveAttribute("aria-valuemax", "1901");
+      expect(slider.querySelector("[data-slider-mark='1']")).toHaveStyle({ left: "40%" });
+      expect(slider.querySelector("[data-slider-mark='1800']")).toHaveStyle({ left: "60%" });
+      expect(screen.getByText("one")).toBeVisible();
+      expect(screen.queryByText("outside")).toBeNull();
+    });
+
+    it.each([
+      [1, "ArrowRight", 1800], [1, "ArrowLeft", -500], [1900, "ArrowRight", 1901], [1, "PageUp", 1901],
+      [1712, "ArrowRight", 1800], [1712, "ArrowLeft", 1],
+    ])("moves from %i with %s to %i", (value, key, expected) => {
+      const { slider, onChange } = mountStops(value);
+      fireEvent.keyDown(slider, { key });
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(expected);
+    });
+
+    it("selects the stop nearest to the pointer on the track", () => {
+      const { slider, onChange } = mountStops(1901);
+      useTrackGeometry(slider);
+      fireEvent.pointerDown(slider, { pointerId: 1, isPrimary: true, clientX: 10 + 58 });
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(1800);
+    });
+
+    it.each([[[]], [[1, 1]], [[2, 1]], [[1, NaN]]])("rejects invalid stops %j", (invalid) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      expect(() => render(<Slider stops={invalid} label="Level" value={1} onChange={vi.fn()} />)).toThrow(RangeError);
+    });
   });
 
   it("captures a drag, ignores other pointers and commits only on pointer up", () => {

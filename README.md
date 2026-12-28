@@ -32,6 +32,11 @@ preview continuously and commit once when their keys are released (or when focus
 cancelled pointer gesture does not commit. The slider accepts a `label` for assistive technology
 and an optional `formatValue` for both the bubble and the announced value.
 
+Pass `min`, `max` and `step` for a linear scale, or `stops` for an uneven one: the increasing list of
+selectable values, spaced evenly on the track. A `value` between two stops is shown in between, and the
+arrow keys move to the next stop. `marks` draws graduations below the track, longer when they have a
+`label`; leave enough room between labels, as they are not hidden when they overlap.
+
 ### Canvas breadcrumbs
 
 Use `Breadcrumb` for one ordered route. `BranchingBreadcrumb` accepts `routes` of the form

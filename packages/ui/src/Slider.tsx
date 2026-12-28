@@ -4,15 +4,21 @@ import { useLayoutEffect, useRef, type KeyboardEvent, type PointerEvent } from "
 import { cn } from "./class-name";
 import { floatingControlHeightClassName } from "./floating-control";
 
-export type SliderProps = {
-  min: number;
-  max: number;
-  step?: number;
+export type SliderMark = { value: number; label?: string };
+
+type SliderRange =
+  | { min: number; max: number; step?: number; stops?: undefined }
+  /** Selectable values in increasing order, evenly spaced on the track whatever the gaps between them. */
+  | { stops: readonly number[]; min?: undefined; max?: undefined; step?: undefined };
+
+export type SliderProps = SliderRange & {
   value: number;
   onChange: (value: number) => void;
   onChangeEnd?: (value: number) => void;
   label: string;
   formatValue?: (value: number) => string;
+  /** Graduations below the track; a mark with a label gets a longer tick. */
+  marks?: readonly SliderMark[];
   className?: string;
 };
 
@@ -24,24 +30,76 @@ const KEY_STEPS = new Map([
 const stable = (number: number) => Number(number.toPrecision(15));
 const clamp = (number: number, min: number, max: number) => Math.min(max, Math.max(min, number));
 
+type Scale = {
+  min: number;
+  max: number;
+  last: number;
+  valueAt: (index: number) => number;
+  /** Fractional between two selectable values. */
+  indexOf: (value: number) => number;
+  toFraction: (value: number) => number;
+  nearest: (fraction: number) => number;
+};
+
+function stepScale(min: number, max: number, step: number): Scale {
+  const range = max - min;
+  if (!Number.isFinite(range) || range < 0 || !Number.isFinite(step) || step <= 0) {
+    throw new RangeError("Slider requires finite bounds, min <= max, and a positive step");
+  }
+  const last = Math.ceil(stable(range / step));
+  const valueAt = (index: number) => index <= 0 ? min : index >= last ? max : clamp(stable(min + index * step), min, max);
+  return {
+    min, max, last, valueAt,
+    indexOf(value) {
+      const raw = (value - min) / step;
+      const nearest = Math.round(raw);
+      return value === max ? last : valueAt(nearest) === stable(value) ? nearest : raw;
+    },
+    toFraction: (value) => range === 0 ? 0 : (value - min) / range,
+    nearest(fraction) {
+      const target = min + fraction * range;
+      const index = Math.floor(stable((target - min) / step));
+      const below = valueAt(index);
+      const above = valueAt(index + 1);
+      return target - below < above - target ? below : above;
+    },
+  };
+}
+
+function stopScale(stops: readonly number[]): Scale {
+  if (stops.length === 0 || stops.some((stop, i) => !Number.isFinite(stop) || (i > 0 && stop <= stops[i - 1]!))) {
+    throw new RangeError("Slider requires finite stops in strictly increasing order");
+  }
+  const last = stops.length - 1;
+  const valueAt = (index: number) => stops[clamp(index, 0, last)]!;
+  const indexOf = (value: number) => {
+    const above = stops.findIndex((stop) => stop >= value);
+    if (above <= 0 || stops[above] === value) return Math.max(above, 0);
+    const below = stops[above - 1]!;
+    return above - 1 + (value - below) / (stops[above]! - below);
+  };
+  return {
+    min: stops[0]!, max: stops[last]!, last, valueAt, indexOf,
+    toFraction: (value) => last === 0 ? 0 : indexOf(value) / last,
+    nearest: (fraction) => valueAt(Math.round(fraction * last)),
+  };
+}
+
 // `pending` holds previews the parent has not echoed back yet, so a lagging echo is not mistaken for a replacement.
 type Gesture = { value: number; pending: number[] } & (
   | { pointerId: number; grab?: { offset: number; startX: number } }
   | { keys: Set<string> }
 );
 
-export function Slider({ min, max, step = 1, value, onChange, onChangeEnd, label, formatValue = String, className }: SliderProps) {
+export function Slider({ value, onChange, onChangeEnd, label, formatValue = String, marks = [], className, ...range }: SliderProps) {
   const track = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
-  const range = max - min;
-  if (!Number.isFinite(range) || range < 0 || !Number.isFinite(step) || step <= 0 || !Number.isFinite(value)) {
-    throw new RangeError("Slider requires finite bounds and value, min <= max, and a positive step");
-  }
+  if (!Number.isFinite(value)) throw new RangeError("Slider requires a finite value");
+  const scale = range.stops ? stopScale(range.stops) : stepScale(range.min, range.max, range.step ?? 1);
+  const { min, max } = scale;
   const current = clamp(value, min, max);
-  const lastStep = Math.ceil(stable(range / step));
-  const valueAt = (index: number) => index <= 0 ? min : index >= lastStep ? max : clamp(stable(min + index * step), min, max);
-  const position = range === 0 ? 0 : (current - min) / range * 100;
+  const position = scale.toFraction(current) * 100;
   const text = formatValue(current);
 
   useLayoutEffect(() => {
@@ -73,11 +131,7 @@ export function Slider({ min, max, step = 1, value, onChange, onChangeEnd, label
     const rect = track.current!.getBoundingClientRect();
     if (rect.width <= 0) return;
     const clientX = event.clientX - (active.grab?.offset ?? 0);
-    const target = min + clamp((clientX - rect.left) / rect.width, 0, 1) * range;
-    const index = Math.floor(stable((target - min) / step));
-    const below = valueAt(index);
-    const above = valueAt(index + 1);
-    update(active, target - below < above - target ? below : above);
+    update(active, scale.nearest(clamp((clientX - rect.left) / rect.width, 0, 1)));
   }
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
@@ -126,10 +180,8 @@ export function Slider({ min, max, step = 1, value, onChange, onChangeEnd, label
       update(active, event.key === "Home" ? min : max);
       return;
     }
-    const raw = (active.value - min) / step;
-    const nearest = Math.round(raw);
-    const index = active.value === max ? lastStep : valueAt(nearest) === stable(active.value) ? nearest : raw;
-    update(active, valueAt((delta > 0 ? Math.floor(index) : Math.ceil(index)) + delta));
+    const index = scale.indexOf(active.value);
+    update(active, scale.valueAt((delta > 0 ? Math.floor(index) : Math.ceil(index)) + delta));
   }
 
   function onKeyUp(event: KeyboardEvent<HTMLDivElement>) {
@@ -139,7 +191,7 @@ export function Slider({ min, max, step = 1, value, onChange, onChangeEnd, label
   }
 
   return (
-    <div className={cn("grid min-w-0 pt-6", className)}>
+    <div className={cn("grid min-w-0 pt-6", marks.some((mark) => mark.label) && "pb-2", className)}>
       <div
         role="slider"
         tabIndex={0}
@@ -165,6 +217,17 @@ export function Slider({ min, max, step = 1, value, onChange, onChangeEnd, label
         )}
       >
         <div ref={track} aria-hidden="true" className="pointer-events-none relative h-1 w-full rounded-full bg-[var(--color-text-muted)]">
+          {marks.filter((mark) => mark.value >= min && mark.value <= max).map((mark) => (
+            <div
+              key={mark.value}
+              data-slider-mark={mark.value}
+              className="absolute top-full flex -translate-x-1/2 flex-col items-center pt-1"
+              style={{ left: `${scale.toFraction(mark.value) * 100}%` }}
+            >
+              <div className={cn("w-px bg-[var(--color-text-muted)]", mark.label ? "h-2" : "h-1")} />
+              {mark.label && <span className="whitespace-nowrap text-xs leading-4 tabular-nums text-[var(--color-text-muted)]">{mark.label}</span>}
+            </div>
+          ))}
           <div className="absolute inset-y-0 left-0 rounded-full bg-[var(--color-primary)]" style={{ width: `${position}%` }} />
           <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: `${position}%` }}>
             <div ref={thumb} className="size-4 rounded-full border border-[var(--color-surface)] bg-[var(--color-primary)]" />
