@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/ui` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.45.4](https://github.com/BehindTheMusicTree/ui/compare/v0.45.3...v0.45.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* **breadcrumb:** let pointer input through around the trail ([#181](https://github.com/BehindTheMusicTree/ui/issues/181)) ([5f23842](https://github.com/BehindTheMusicTree/ui/commit/5f23842a6951933dbbf1108730a4ef14d0ee2c6a))
+
 ## [0.45.3](https://github.com/BehindTheMusicTree/ui/compare/v0.45.2...v0.45.3) (2026-12-26)
 
 
