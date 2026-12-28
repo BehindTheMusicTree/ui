@@ -190,8 +190,8 @@ const YEAR_STOPS = YEAR_STEPS.flatMap(([from, step], i) => {
   return Array.from({ length: Math.ceil((end - from) / step) }, (_, n) => from + n * step || 1);
 });
 const YEAR_MARKS = [
-  ...[-4000, 1200, 1500, 1800, 1900, 1950, 2000].map((value) => ({ value, label: String(value) })),
-  ...[-500, 500, 1300, 1400, 1600, 1700, 1850, 1910, 1920, 1930, 1940, 1960, 1970, 1980, 1990, 2010, 2020].map((value) => ({ value })),
+  ...[-4000, 1500, 1800, 1900, 1950, 2000].map((value) => ({ value, label: String(value) })),
+  ...[-500, 500, 1200, 1300, 1400, 1600, 1700, 1850, 1910, 1920, 1930, 1940, 1960, 1970, 1980, 1990, 2010, 2020].map((value) => ({ value })),
 ];
 
 function GraduatedSliderDemo() {

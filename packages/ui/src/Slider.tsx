@@ -191,7 +191,7 @@ export function Slider({ value, onChange, onChangeEnd, label, formatValue = Stri
   }
 
   return (
-    <div className={cn("grid min-w-0 pt-6", marks.some((mark) => mark.label) && "pb-2", className)}>
+    <div className={cn("grid min-w-0 pt-6", marks.some((mark) => mark.label) && "pb-4", className)}>
       <div
         role="slider"
         tabIndex={0}
@@ -221,11 +221,15 @@ export function Slider({ value, onChange, onChangeEnd, label, formatValue = Stri
             <div
               key={mark.value}
               data-slider-mark={mark.value}
-              className="absolute top-full flex -translate-x-1/2 flex-col items-center pt-1"
+              className={cn(
+                "absolute top-full flex flex-col pt-1",
+                // End labels extend inwards, so they stay inside the component.
+                mark.value === min ? "items-start" : mark.value === max ? "-translate-x-full items-end" : "-translate-x-1/2 items-center",
+              )}
               style={{ left: `${scale.toFraction(mark.value) * 100}%` }}
             >
               <div className={cn("w-px bg-[var(--color-text-muted)]", mark.label ? "h-2" : "h-1")} />
-              {mark.label && <span className="whitespace-nowrap text-xs leading-4 tabular-nums text-[var(--color-text-muted)]">{mark.label}</span>}
+              {mark.label && <span className={cn("whitespace-nowrap text-xs leading-4 tabular-nums text-[var(--color-text-muted)]", mark.value === min ? "-ml-2" : mark.value === max && "-mr-2")}>{mark.label}</span>}
             </div>
           ))}
           <div className="absolute inset-y-0 left-0 rounded-full bg-[var(--color-primary)]" style={{ width: `${position}%` }} />
