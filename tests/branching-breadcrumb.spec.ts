@@ -77,6 +77,35 @@ test("wide ancestry shares one origin and endpoint with two connected lanes", as
   });
 });
 
+test("pointer input passes through the empty space around the branching trail", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 900 });
+  await page.goto("/");
+  const demo = page.getByRole("region", { name: "Branching breadcrumb demo" });
+  const nav = demo.getByRole("navigation", { name: "Breadcrumb" });
+  const parent = demo.getByRole("button", { name: "Parent A" });
+  await parent.scrollIntoViewIfNeeded();
+  const hitsTrail = (x: number, y: number) =>
+    nav.evaluate((element, point) => element.contains(document.elementFromPoint(point.x, point.y)), { x, y });
+
+  const trail = (await nav.boundingBox())!;
+  expect(await hitsTrail(trail.x + 2, trail.y + trail.height / 2)).toBe(false);
+  const target = (await parent.boundingBox())!;
+  expect(await hitsTrail(target.x + target.width / 2, target.y + target.height / 2)).toBe(true);
+});
+
+test("the linear trail stays clickable inside a parent that lets pointer input through", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Breadcrumb", exact: true }).first();
+  await nav.scrollIntoViewIfNeeded();
+  await nav.evaluate((element) => { element.parentElement!.style.pointerEvents = "none"; });
+  const box = (await nav.boundingBox())!;
+  const hitsTrail = await nav.evaluate(
+    (element, point) => element.contains(document.elementFromPoint(point.x, point.y)),
+    { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+  );
+  expect(hitsTrail).toBe(true);
+});
+
 test("the 375px layout discloses an alternate connector at the active fork", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/");
