@@ -169,7 +169,7 @@ function BranchingTrail({ home, routes, activeOccurrenceId, onSelect, onSelectCu
   }
 
   return (
-    <div className="pointer-events-auto mx-auto w-fit max-w-full max-h-[40vh] overflow-auto p-2">
+    <div className="pointer-events-auto mx-auto box-border w-fit max-w-full max-h-[40vh] overflow-auto p-2">
       <div ref={grid} className={cn("relative mx-auto grid w-max items-start gap-x-[var(--space-lg,1.5rem)] gap-y-[var(--space-sm,0.5rem)] px-[var(--space-sm,0.5rem)] py-0.5", floatingControlCardRadiusClassName)} style={{ gridTemplateRows: `repeat(${layout.rowCount}, minmax(2rem, auto))` }}>
         <svg aria-hidden="true" data-breadcrumb-outline="" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible fill-[var(--color-surface)] stroke-[var(--color-border)]">
           <path d={outline} strokeWidth={outlineStroke} className={floatingControlCardShadowClassName} />

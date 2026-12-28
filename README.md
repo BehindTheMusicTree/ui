@@ -43,6 +43,10 @@ that width. The playground shows both breadcrumbs together, followed by a Breton
 real path through French folk music and two fictional alternatives. The Breton example is also
 available at `/?bretonBreadcrumb`.
 
+Both can sit over a pannable canvas: the `BranchingBreadcrumb` landmark spans its container but takes pointer input
+only on the centred, scrollable box around the diagram. `Breadcrumb` and that box set `pointer-events: auto`, so they
+stay clickable inside a `pointer-events-none` parent; override it with `className` on `Breadcrumb` to disable the trail.
+
 ## Development
 
 ```bash
