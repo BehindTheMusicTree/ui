@@ -100,12 +100,16 @@ subject, which determines the next release version and changelog entry.
 
 On pushes to `main`, `publish.yml` validates release intent using
 `.github/release-policy.json`. When a version increases, CI creates an annotated
-`vX.Y.Z` tag, verifies the exact tagged commit, and publishes the built package
-with npm provenance. It creates the GitHub Release after npm succeeds. On retry,
-an existing npm version is accepted only when its SHA-512 integrity matches the
-newly packed artifact. Use **Re-run failed jobs** to retry publication.
+`vX.Y.Z` tag, then runs the shared npm publication of
+[github-workflows](https://github.com/BehindTheMusicTree/github-workflows#npm-publication):
+`prepare` builds and packs the tagged commit, `publish` sends that archive to npm
+with provenance, and `finalize` creates the GitHub Release only once npm serves
+the version with the same SHA-512 integrity (it waits at most 600 s).
 
-Release-please reconciles after successful publication and on ordinary pushes.
+Use **Re-run failed jobs** to retry: it reuses the archive built by `prepare`. If
+`finalize` timed out, rerun it once npm shows the version.
+
+Release-please reconciles after a successful `finalize` and on ordinary pushes.
 It opens or updates a release PR with the package version, root changelog and
 release manifest. The PR squash-merges after the required checks pass. Keep the
 private workspace root at `0.0.0`. CI owns release tags.

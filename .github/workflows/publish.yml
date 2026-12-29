@@ -23,75 +23,66 @@ jobs:
   tag:
     permissions:
       contents: write
-    uses: BehindTheMusicTree/github-workflows/.github/workflows/release-tag.yml@b6b1f3922b06554dceac5fec7e7e5746b9bf7373 # v6.9.0
+    uses: BehindTheMusicTree/github-workflows/.github/workflows/release-tag.yml@8b177fd83b598bbf853adccc48d7514a5b978c97 # v7.3.0
     with:
       app-id: ${{ vars.RELEASE_APP_ID }}
     secrets:
       release-app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
-  publish:
-    timeout-minutes: 10
+  prepare:
     needs: tag
     if: needs.tag.outputs.tag != ''
+    uses: BehindTheMusicTree/github-workflows/.github/workflows/publish-npm.yml@8b177fd83b598bbf853adccc48d7514a5b978c97 # v7.3.0
+    with:
+      release-tag: ${{ needs.tag.outputs.tag }}
+      node-version: '22'
+
+  publish:
+    timeout-minutes: 15
+    needs: [tag, prepare]
+    if: needs.tag.outputs.tag != ''
     runs-on: ubuntu-latest
+    # The only job with id-token: it installs and builds nothing from this repository.
     permissions:
-      contents: write
+      contents: read
       id-token: write
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
-          # A recovery dispatch runs on the head of main, not on the released commit.
-          ref: ${{ github.event.inputs.release-commit || github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Checkout release foundation
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-        with:
           repository: BehindTheMusicTree/github-workflows
-          ref: b6b1f3922b06554dceac5fec7e7e5746b9bf7373 # v6.9.0
-          path: .release-foundation
+          ref: ${{ needs.prepare.outputs.foundation-sha }}
+          path: foundation
           persist-credentials: false
 
-      - name: Validate tag and release notes
-        env:
-          RELEASE_TAG: ${{ needs.tag.outputs.tag }}
-        run: python3 .release-foundation/release/github-release.py notes "$RUNNER_TEMP/release-notes.md"
-
-      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ needs.prepare.outputs.artifact-name }}
+          path: dist
 
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
 
-      - run: pnpm install --frozen-lockfile
-
-      - run: pnpm --filter @behindthemusictree/ui run build
-
-      # pnpm pack rewrites workspace:/catalog: specifiers. The trusted publisher on npmjs must allow
-      # direct `npm publish` (Allow npm publish), otherwise this step fails with ENEEDAUTH.
+      # The trusted publisher on npmjs must allow direct `npm publish` (Allow npm publish), otherwise this
+      # fails with ENEEDAUTH.
       - run: npm install -g npm@11.21.1
-      - run: pnpm --filter @behindthemusictree/ui pack --pack-destination "$RUNNER_TEMP"
-      - name: Check existing npm artifact
-        id: registry
-        run: node .release-foundation/release/npm-artifact.cjs @behindthemusictree/ui "$(node -p "require('./packages/ui/package.json').version")" "$RUNNER_TEMP"/behindthemusictree-ui-*.tgz
-      - if: steps.registry.outputs.exists != 'true'
-        run: npm publish "$RUNNER_TEMP"/behindthemusictree-ui-*.tgz --provenance --access public
+      - name: Publish the missing archives with Trusted Publishing
+        run: node foundation/release/npm-publication.cjs publish dist
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
-        with:
-          tag_name: ${{ needs.tag.outputs.tag }}
-          body_path: ${{ runner.temp }}/release-notes.md
-          overwrite_files: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  finalize:
+    needs: [tag, publish]
+    if: needs.tag.outputs.tag != ''
+    permissions:
+      contents: write
+    uses: BehindTheMusicTree/github-workflows/.github/workflows/finalize-npm.yml@8b177fd83b598bbf853adccc48d7514a5b978c97 # v7.3.0
+    with:
+      release-tag: ${{ needs.tag.outputs.tag }}
 
   release-please:
-    needs: [tag, publish]
+    needs: [tag, finalize]
     # Ordinary pushes have no tag, so publication is skipped and reconciliation still runs.
-    if: ${{ !cancelled() && needs.tag.result == 'success' && (needs.tag.outputs.tag == '' || needs.publish.result == 'success') }}
-    uses: BehindTheMusicTree/github-workflows/.github/workflows/release-please.yml@b6b1f3922b06554dceac5fec7e7e5746b9bf7373 # v6.9.0
+    if: ${{ !cancelled() && needs.tag.result == 'success' && (needs.tag.outputs.tag == '' || needs.finalize.result == 'success') }}
+    uses: BehindTheMusicTree/github-workflows/.github/workflows/release-please.yml@8b177fd83b598bbf853adccc48d7514a5b978c97 # v7.3.0
     with:
       app-id: ${{ vars.RELEASE_PR_APP_ID }}
       auto-merge: true
