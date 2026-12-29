@@ -2,9 +2,8 @@
 
 Thank you for your interest in contributing to `@behindthemusictree/ui`!
 
-This package is consumed by `@behindthemusictree/app-kit` (and, through it, transitively by
-`grow-the-music-tree-frontend`). Changes here have a wide blast
-radius, so please keep that in mind.
+This package is consumed by `grow-the-music-tree-frontend` and `hear-the-music-tree-frontend`. Changes
+here have a wide blast radius, so please keep that in mind.
 
 ## Table of Contents
 
@@ -71,7 +70,7 @@ sanity-check UI changes before opening a PR.
 
 This package must stay free of business logic: no auth, transport, or domain-specific (track,
 genre...) code. If a component needs that kind of dependency, it belongs in
-`@behindthemusictree/app-kit` instead, consuming this package's primitives.
+the consuming app (for Grow, `grow-the-music-tree-frontend`), consuming this package's primitives.
 
 ### 5. Verifying
 

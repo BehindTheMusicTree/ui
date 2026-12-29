@@ -2,7 +2,7 @@
 
 `@behindthemusictree/ui` — generic, business-logic-free UI components for BehindTheMusicTree
 React apps. Extracted from `@behindthemusictree/app-kit`'s `./ui` subpath so the design-system
-layer can be versioned independently from `app-kit`'s auth/transport/player/genre-tree plumbing.
+layer could be versioned independently from `app-kit`'s auth/transport/player/genre-tree plumbing.
 
 ## Package
 
@@ -14,8 +14,9 @@ import { Button, Input, Table, Skeleton, Pagination, RingLoader, IconTextButton,
 
 This package contains **only** generic, stateless-or-self-contained UI components — no auth,
 transport, or domain-specific (track/genre) logic. Business modules that assemble these primitives
-into app features live in `@behindthemusictree/app-kit` (e.g. `popup`, `genre-tree`), which depends
-on this package rather than the other way around.
+into app features live in the consuming apps (the former `app-kit` moved into
+[`grow-the-music-tree-frontend`](https://github.com/BehindTheMusicTree/grow-the-music-tree-frontend)
+and is archived), which depend on this package rather than the other way around.
 
 Components are styled with Tailwind utility classes referencing CSS custom properties
 (`--color-*`, `--space-*`, `--radius-*`). **Consumers must also load
